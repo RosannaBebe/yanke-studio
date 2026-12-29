@@ -1,0 +1,160 @@
+/* Container queries adapt to the remaining space when the navigation is collapsed. */
+.studio-board {container:board / inline-size}
+.studio-board + .note {margin-top:24px}
+.studio-board .dash {grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);gap:20px}
+.studio-board .dash.single {grid-template-columns:minmax(0,1fr)}
+.studio-board .dash.pair > :last-child:nth-child(odd) {grid-column:1 / -1}
+.studio-board .dash.triple {grid-template-columns:minmax(0,1.35fr) minmax(0,1.11fr) minmax(0,1fr)}
+.studio-board .triple .desk-courses {grid-column:span 2}
+.studio-board .triple .desk-courses:last-child {grid-column:1 / -1}
+.studio-board .dash > .pad {padding:20px 25px 16px}
+.studio-board .triple > .pad {padding-inline:22px}
+
+/* Charts and the course table share the same data for both layouts. */
+.desk-usage {container:usage / inline-size;min-height:374px}
+.desk-usage .ph {margin-bottom:14px}
+.desk-usage .chart {height:209px;margin-top:13px}
+.desk-courses {container:courses / inline-size;display:grid;grid-template-rows:59px auto;padding-bottom:5px}
+.desk-courses .ph {margin:0;padding:0 24px}
+.desk-courses .table table {height:100%;table-layout:fixed}
+.desk-courses .table :is(td,th) {padding:3px 10px;height:44px}
+.desk-courses .table th {height:35px}
+.desk-courses .table :is(td,th):first-child {padding-left:24px;width:44%}
+.desk-courses .table :is(td,th):last-child {padding-right:24px;width:10%}
+.desk-courses .table .row > div {display:flex;align-items:center;gap:12px;min-width:0}
+.desk-courses .table small {margin:0}
+.desk-courses .table h3 {font-size:14px;font-weight:540;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.desk-courses .table .cover {height:28px;width:32px;border-radius:6px}
+
+/* News entries always remain buttons opening the shared story view. */
+.desk-news {container:news / inline-size;display:grid;grid-template-rows:38px;grid-auto-rows:minmax(70px,1fr)}
+.desk-news .ph,.desk-feed .ph,.desk-queue .ph {margin:0;align-self:start}
+.desk-news > .hot {padding:0;align-items:center;gap:13px}
+.desk-news > .hot .pill {align-self:center;transform:translateY(-13px)}
+.desk-news > .hot .grow {display:flex;flex-direction:column;gap:5px}
+.desk-news > .hot b {font-size:15.5px;font-weight:590}
+.desk-news > .hot small {margin:0;font-size:13px}
+.studio-board[data-layout="B"] .desk-news {grid-template-rows:44px auto;grid-auto-rows:minmax(52px,1fr)}
+.studio-board[data-layout="B"] .desk-news > .hot .pill {width:55px;justify-content:center;transform:none}
+.desk-feature {
+  background:linear-gradient(106deg,#f0f4ff,#f7f8ff);border:1px solid #dae3ff;
+  border-radius:12px;padding:14px 18px;display:grid;gap:7px;margin-bottom:7px;
+}
+.desk-feature .desk-feature-open {padding:0;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:7px 10px}
+.desk-feature-open > svg {display:none}
+.desk-feature-open .grow {display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
+.desk-feature-open b {font-size:17px;margin-right:auto}
+.desk-feature-open small {margin:0}
+.desk-advice {grid-column:1 / -1;color:#334361;font-size:14.5px;line-height:1.78}
+.desk-feature-links {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.desk-related {color:#485f9c;font-size:13.5px;white-space:normal;text-align:left}
+.desk-feature-links .btn {margin-left:auto}
+
+/* Project status and classroom feedback. */
+.studio-board .desk-queue {container:queue / inline-size;grid-template-rows:36px 1fr}
+.desk-queue .task {padding:0;gap:13px;min-height:68px}
+.desk-queue .task .cover {width:40px;height:38px}
+.desk-queue .task small {margin-top:4px}
+.desk-queue .task small span + span {margin-left:12px}
+.desk-queue .task .desk-action {display:none}
+.triple .desk-queue .task .cover {width:45px;height:43px}
+.desk-feed {overflow-wrap:anywhere}
+.desk-feed:not(.desk-feedback-card) {max-height:385px;overflow:auto}
+.desk-feed.desk-feedback-card {display:flex;flex-direction:column}
+.desk-feedback-card .ph {width:100%}
+.desk-quote {font-size:16px;line-height:1.85;margin:19px 0 15px;color:#243451}
+.desk-context {display:flex;align-items:center;gap:11px;color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:14px}
+.desk-context b {font-weight:560;color:#35435c;font-size:14px}
+.desk-context .cover {width:40px;height:38px}
+.desk-feedback-actions {display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:auto;padding-top:13px}
+.desk-feedback-actions .btn {font-size:13px;margin-left:auto}
+
+@container news (min-width:510px) {
+  .studio-board[data-layout="B"] .desk-news > .hot .grow {flex-direction:row;align-items:center;justify-content:space-between}
+  .studio-board[data-layout="B"] .desk-news > .hot b {font-size:15px}
+  .studio-board[data-layout="B"] .desk-news > .hot small {display:flex;gap:21px;white-space:nowrap}
+  .studio-board[data-layout="B"] .desk-news > .hot small span {min-width:65px;text-align:right}
+}
+@container news (max-width:509px) {
+  .desk-feature {padding:12px 13px;gap:6px}
+  .desk-news > .hot {gap:9px;padding:8px 0}
+  .desk-news > .hot .grow {gap:2px}
+  .desk-news > .hot small span {margin-left:12px}
+  .desk-news > .hot b,.desk-feature-open b {font-size:14.5px}
+  .desk-advice {font-size:14px}
+}
+@container news (max-width:320px) {
+  .desk-news > .hot small {font-size:12px}
+  .desk-news > .hot > svg {display:none}
+  .desk-feature-links .btn {margin:0;width:100%}
+}
+@container queue (min-width:595px) {
+  .studio-board[data-layout="B"] .task .grow {display:flex;align-items:center;gap:10px}
+  .studio-board[data-layout="B"] .task .grow small {display:grid;grid-template-columns:46px 8.4em;align-items:center;margin:0 10px 0 auto;flex:none}
+  .studio-board[data-layout="B"] .task .grow small span + span {margin:0;text-align:right}
+  .desk-queue .task .desk-action {display:inline-flex;align-items:center;gap:4px;margin-left:12px}
+}
+@container queue (max-width:325px) {
+  .studio-board .desk-queue .task .cover {width:32px;height:31px}
+  .desk-queue .task {gap:8px}
+  .desk-queue .task b {font-size:14px}
+  .desk-queue .task small {font-size:12px}
+  .desk-queue .task .pill {font-size:12px;padding-inline:6px}
+}
+@container usage (max-width:589px) {
+  .desk-usage .metric strong {font-size:26px}
+  .desk-usage .metric:not(:first-child) {padding-left:15px}
+  .desk-usage .metric em {margin-left:7px}
+}
+@container usage (max-width:460px) {
+  .desk-usage #metrics {gap:5px}
+  .desk-usage .metric {min-width:0;padding-right:0}
+  .desk-usage .metric:not(:first-child) {padding-left:8px}
+  .desk-usage .metric > span {font-size:13px}
+  .desk-usage .metric strong {font-size:22px}
+  .desk-usage .metric em {display:block;margin-left:0;font-size:12px}
+  .desk-usage .metric.on > span:after {display:none}
+}
+@container usage (max-width:305px) {
+  .desk-usage .metric > span {font-size:12px}
+  .desk-usage .metric:last-child {flex:1.2}
+  .desk-usage .metric strong {font-size:20px}
+}
+@container courses (max-width:650px) {
+  .desk-courses .table :is(td,th) {padding:5px 6px}
+  .desk-courses .table :is(td,th):first-child {padding-left:16px;width:39%}
+  .desk-courses .table :is(td,th):last-child {padding-right:16px;width:13%}
+  .desk-courses .table .row > div {display:block}
+  .desk-courses .table .cover {display:none}
+  .desk-courses .table h3 {white-space:nowrap}
+  .desk-courses .ph {padding-inline:16px}
+}
+@container courses (max-width:500px) {
+  .studio-board .desk-courses .table :is(td,th):nth-child(2) {display:none}
+  .desk-courses .table :is(td,th):first-child {width:49%}
+}
+@container courses (max-width:404px) {
+  .studio-board .desk-courses .table :is(td,th):nth-child(4) {display:none}
+  .desk-courses .table :is(td,th):first-child {width:56%}
+  .desk-courses .table :is(td,th):last-child {width:19%}
+}
+
+@container board (max-width:1200px) {
+  .studio-board .dash {gap:15px}
+  .studio-board .dash > .pad {padding:17px 16px 14px}
+  .studio-board .desk-usage {min-height:352px}
+  .desk-usage .chart {height:188px}
+}
+@container board (max-width:999px) {
+  .studio-board .dash.triple {grid-template-columns:minmax(0,1.07fr) minmax(0,1fr)}
+  .studio-board .triple .desk-courses {grid-column:auto}
+  .studio-board .triple > :last-child:nth-child(odd) {grid-column:1 / -1}
+}
+@container board (max-width:749px) {
+  .studio-board .dash,.studio-board .dash.triple {grid-template-columns:minmax(0,1fr)}
+  .studio-board .desk-usage {min-height:0}
+  .desk-usage .chart {height:165px}
+  .studio-board .triple .desk-news {order:-1}
+  .studio-board .desk-courses {grid-template-rows:52px auto}
+  .studio-board .desk-queue .task {min-height:64px}
+}

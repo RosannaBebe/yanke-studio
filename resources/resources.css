@@ -1,0 +1,50 @@
+.rc-tabs {scrollbar-width:thin}
+.rc-tabs .pill {font-size:12px;min-width:23px;justify-content:center;padding:1px 6px}
+.rc-filter {padding:18px 23px;gap:12px}
+.rc-filter select {width:auto;max-width:min(100%,230px);height:39px;font-size:14px;padding-block:6px}
+.rc-filter .text,.rc-actions .text {font-size:14px}
+.rc-go {margin-left:auto}
+.rc-search {position:relative;flex:1 1 235px;max-width:340px;color:var(--muted)}
+.rc-search svg {position:absolute;top:11px;left:12px;pointer-events:none}
+.rc-search input[type=search]:not([type=checkbox]):not([type=radio]) {height:39px;padding:8px 12px 8px 37px;font-size:14px;color:var(--ink)}
+.rc-icon {width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:10px}
+#rcResults td {height:72px;padding-block:11px}
+#rcResults tr:hover {background:#fafbff}
+#rcResults .rc-selected {background:#f3f6ff}
+.rc-check {width:42px;padding-right:0}
+.rc-check input {cursor:pointer}
+.rc-title {justify-content:start;white-space:normal;text-align:left;gap:12px;overflow-wrap:anywhere;min-width:235px}
+.rc-title b {font-weight:560}
+.rc-source,.rc-group .pill {white-space:normal;overflow-wrap:anywhere;max-width:200px}
+.rc-source {min-width:108px;color:#546483}
+.rc-group {min-width:96px}
+.rc-group .pill {font-size:13px}
+.rc-actions {justify-content:end;gap:16px}
+.rc-bottom {padding:14px 23px;border-top:1px solid var(--line)}
+.rc-restore {margin-right:auto}
+@media(max-width:1260px) {
+  .rc-filter,.rc-bottom {padding:15px 16px}
+  .rc-actions {gap:10px}
+  .rc-title {gap:8px;min-width:190px}
+}
+@media(max-width:780px) {
+  .rc-tabs {gap:13px;padding-inline:15px;justify-content:space-between}
+  .rc-tabs button:not(.on) .pill {display:none}
+  .rc-filter {gap:10px}
+  .rc-search {max-width:none;flex-basis:100%}
+  .rc-filter select {max-width:100%;font-size:13px}
+  .rc-go {margin-left:0}
+  #rcResults :is(table,tbody) {display:block}
+  #rcResults thead {display:none}
+  #rcResults tr {display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative;padding:14px 16px;border-top:1px solid var(--line)}
+  #rcResults td {padding:0;height:auto;min-width:0;max-width:100%;border:0}
+  #rcResults .rc-ref {font-size:12px;gap:1px}
+  #rcResults .rc-ref::after {content:'引用'}
+  #rcResults td:has(.rc-title) {width:100%}
+  #rcResults .rc-check {position:absolute;right:14px;top:17px;width:auto}
+  #rcResults .rc-check + td {padding-right:31px}
+  .rc-title {width:100%;min-width:0;gap:12px}
+  .rc-source,.rc-group .pill {font-size:12px}
+  #rcResults td:last-child {margin-left:auto}
+  .rc-bottom .row {flex-wrap:wrap}
+}
