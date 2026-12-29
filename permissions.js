@@ -19,8 +19,13 @@ const accessPages = {
 }
 const subPages=['outline','activities','docs','review','teaching']
 const resourcePages=[2,3,8,4]
-const menuOrder=[0,1,9,10,11,...resourcePages,5]
-const roleSections=[['工作空间',[0,1,...subPages]],['智能体中心',[9,10]],['资源中心',[11,...resourcePages]],['系统设置',[5]]]
+const roleSections=[
+  ['工作空间',[0,1,...subPages]],
+  ['资源中心',[11,...resourcePages]],
+  ['智能体中心',[9,10]],
+  ['系统设置',[5]]
+]
+const menuOrder=roleSections.flatMap(([,keys])=>keys.filter(k=>typeof k==='number'))
 const staff=[
   ['林知远','智能体教研组'],['陈思雨','教学质量组'],['周明','授课组'],['许薇','平台运营组'],
   ['顾清','智能体教研组'],['江远','编程基础组'],['李雯','教学质量组'],['张嘉宁','授课组'],
