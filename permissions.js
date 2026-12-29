@@ -1,7 +1,7 @@
 
 // Selecting a page grants read access. All changes to data require a separate action.
 const accessPages = {
-  0:['工作台',{metrics:'课程数据',queue:'项目进度',news:'行业动态',feedback:'课堂反馈',handle:'处理反馈',agent:'研课 Agent'}],
+  0:['工作台',{metrics:'课程数据',queue:'项目进度',news:'行业动态',feedback:'课堂反馈',handle:'处理反馈',agent:'星知 Agent'}],
   1:['课程项目',{create:'新建项目',revise:'发起修订',versions:'版本记录'}],
   outline:['课程大纲',{edit:'编辑课程'}],
   activities:['活动编排',{edit:'编排活动'}],

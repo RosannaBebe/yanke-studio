@@ -1,4 +1,6 @@
-# 研课 Studio
+# <img src="brand/xingzhi.svg" width="36" alt=""> 星知
+
+面向课程研究员、质量评估老师和讲师的智能课程研发平台。
 
 [打开 B 版 · 选题优先](https://rosannabebe.github.io/yanke-studio/?layout=B)　|　[打开 C 版 · 三栏并排](https://rosannabebe.github.io/yanke-studio/?layout=C)
 
@@ -7,6 +9,18 @@
 ## 本地运行与发布
 
 直接打开 `index.html`，或者在仓库根目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，访问 `http://127.0.0.1:8080/?layout=C`。不需要安装前端依赖。GitHub Pages 使用 main 分支根目录。两个链接读取同一份 index.html，唯一的区别是布局参数。
+
+## 版本与回滚
+
+点击左下角的版本号，查看平台更新、下载历史快照。B、C 总是一起发布和回滚。
+
+1. 仓库维护者打开 [星知版本管理](https://github.com/RosannaBebe/yanke-studio/actions/workflows/versions.yml)，在 Run workflow 里选择 main。
+2. 填写历史版本号（如 `v1.0.0`）并运行。系统核对标签与快照分支，恢复目标代码和内置资料，保留发布工具与历史，再创建一个递增版本。
+3. 等待 GitHub Pages 部署完成，刷新两个入口。要恢复到回滚前的版本，再指定相应版本号即可。
+
+回滚保留浏览器数据，不撤销课程编辑、试题、用户记忆或媒体上传。旧版本未必能读取新字段。改名前的版本没有侧栏版本入口，可从本仓库的 Actions 页面再次恢复。
+
+日常发布前运行 `node scripts/version.mjs next vX.Y.Z "更新说明"`，然后一起提交代码和版本记录。主分支推送后，GitHub Pages 重新部署，版本工作流保存对应的分支和标签。请勿重复使用已发布的版本号。
 
 ## 模块维护
 

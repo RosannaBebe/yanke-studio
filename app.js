@@ -82,7 +82,7 @@ function nav(){
  <button class="mobile-open icon" aria-label="打开导航" aria-controls="sidebar" onclick="toggleNav()">${I('hamburger',20)}</button>
  <div class="veil" onclick="toggleNav()"></div>
  <aside id="sidebar" aria-label="主导航">
-   <button class="brand" aria-label="研课 Studio" onclick="go(firstMenu())">${logo}<span><b>研课</b> <i>Studio</i></span></button>
+   <button class="brand" aria-label="星知" onclick="go(firstMenu())">${logo}<span><b>星知</b></span></button>
    <div class="nav-scroll">
      <div class="menu">${sections}</div>
      <div class="menu foot">
@@ -93,6 +93,7 @@ function nav(){
    </div>
    <div class="nav-dock">
      <button class="nav-toggle icon" aria-controls="sidebar" onclick="toggleNav()">${I('foldNav',20)}</button>
+     <button class="version-pill" title="版本记录" aria-label="版本记录 ${siteVersion}" onclick="releaseInfo()">${siteVersion}${I('clock',14)}</button>
    </div>
  </aside>
  <div class="top">
@@ -113,7 +114,7 @@ function nav(){
 function go(n){if(n!==-1&&!permittedRoute(n))return deny();if(page===5&&n!==5&&!leavePermissions())return;page=n;personal=false;filter='';view='全部';closeModal();document.body.classList.remove('mobile');render();window.scrollTo(0,0)}
 function render(){refreshStudioState();if(!permittedRoute(page))page=firstMenu();nav();$('#main').innerHTML=`<div class="shell">${roleBanner()}${page===-1?noAccess():page==0?dashboard():page==1?projects():page===7?wizard():page===5?permissions():page===6?editor():page===9?agentManager():page===10?memoryManager():page===11?resourceCenter():library()}</div>`;if(page===5)syncMixed();if($('#chart'))chart();if($('#tree')){$('#tree').scrollTop=scrollY0}}
 function switcher(){showSwitcher()}
-function guide(){modal('研课 Studio 演示指南',`<div class="stack"><div class="notice">项目 Project 下有多个模块 Module，每个模块包含课程 Course。课程按顺序组织课堂活动 Activity。每项活动可挂载课件、试卷等教学资料 SCO，由图文、视频、脚本、试题等素材组成。</div><p><b>1　研究员</b>　在工作台查看课程使用、审核进度与行业动态。点击「开始制课」，为给定课程新建一份独立方案。也可以打开待修改项目，处理意见再提交。</p><p><b>2　质评老师</b>　点击右上角头像切换角色。进入待审项目，选中具体课程，检查内容和材料，退回或复核发布。</p><p><b>3　讲师</b>　从已发布基础版按课程备课。保存个人改动，演示授课或反馈。若基础版更新，可比较和选择更新项。</p><p><b>4　Agent 和资源</b>　在「Agent 构建」维护制课方式和指令，在「Memory 管理」给各个 Agent 补充记忆。制课时可选用 Agent，在方案预览核对引用内容。「课程资源」可跨库查找、归类和追踪引用。</p><p><b>5　角色权限</b>　创建角色后勾选可见页面、操作和数据范围。保存后可预览，也可以在切换角色时选择成员。平台管理员保留全部管理权限。</p><div class="notice">《AI应用与智能体开发》V6.0 的大纲取自你提供的 PDF 第 4–45 页。V5.9、其他课程、角色、行业动态、数据及流程均为模拟。AI 使用本地模板，未接入在线模型、招聘平台或真实权限系统。数据仅存本浏览器。</div></div>`,btn('切换角色','switcher()','swap','primary'))}
+function guide(){modal('星知 演示指南',`<div class="stack"><div class="notice">项目 Project 下有多个模块 Module，每个模块包含课程 Course。课程按顺序组织课堂活动 Activity。每项活动可挂载课件、试卷等教学资料 SCO，由图文、视频、脚本、试题等素材组成。</div><p><b>1　研究员</b>　在工作台查看课程使用、审核进度与行业动态。点击「开始制课」，为给定课程新建一份独立方案。也可以打开待修改项目，处理意见再提交。</p><p><b>2　质评老师</b>　点击右上角头像切换角色。进入待审项目，选中具体课程，检查内容和材料，退回或复核发布。</p><p><b>3　讲师</b>　从已发布基础版按课程备课。保存个人改动，演示授课或反馈。若基础版更新，可比较和选择更新项。</p><p><b>4　Agent 和资源</b>　在「Agent 构建」维护制课方式和指令，在「Memory 管理」给各个 Agent 补充记忆。制课时可选用 Agent，在方案预览核对引用内容。「课程资源」可跨库查找、归类和追踪引用。</p><p><b>5　角色权限</b>　创建角色后勾选可见页面、操作和数据范围。保存后可预览，也可以在切换角色时选择成员。平台管理员保留全部管理权限。</p><div class="notice">《AI应用与智能体开发》V6.0 的大纲取自你提供的 PDF 第 4–45 页。V5.9、其他课程、角色、行业动态、数据及流程均为模拟。AI 使用本地模板，未接入在线模型、招聘平台或真实权限系统。数据仅存本浏览器。</div></div>`,btn('切换角色','switcher()','swap','primary'))}
 function resetDemo(){if(!can(5,'configure')||permissionUI.back)return deny();modal('恢复初始演示？','将清除本浏览器内此次演示的项目修改、评审、资源、备课记录、Agent 配置与 Memory。',cancel()+btn('确认重置',`mediaStore('clear').catch(()=>{});resetAgents();state=fresh();seedData();initPermissions();go(0);toast('已恢复演示数据')`,'','danger'))}
 
 
@@ -256,7 +257,7 @@ const bot=`<svg viewBox="0 0 64 64" width="54" height="54"><defs><linearGradient
 function cockpit(){
 let hint=['输入想教的内容，或试试「帮我访谈专家，做一门 RAG 实战课」','检查评审材料，或定位待复核课程','查找上课用的课件、试卷或课程'][role]
 let quick=canDevelop()?[['访谈萃取','start(1,1)','message'],['从资料制课','start(0,3)','file'],...(canMakePaper()?[['智能组卷','compose(6)','layers']]:[])]:can('review','audit')?[['Agent 预检','chooseAudit()','spark'],['待审项目','go(1)','shield']]:can('teaching')?[['个人备课','go(1)','book']]:[];if(!canDevelop()&&role===0)hint='查找获授权的课程或资源'
-return `<section class="cockpit"><div class="row">${bot}<div class="grow"><div class="between"><h3>研课 Agent</h3><small>模拟模式</small></div><input id="request" aria-label="告诉研课 Agent 你的任务" placeholder="${hint}" onkeydown="if(event.key==='Enter')dispatchTask()"></div><button class="primary" onclick="dispatchTask()">${I('send')}发起任务</button></div><div class="row wrap shortcuts">${quick.map(a=>btn(...a,'mini')).join('')}${myWizard()&&canDevelop()?btn('继续上次制课','resumeDraft()','clock','mini'):''}</div></section>`
+return `<section class="cockpit"><div class="row">${bot}<div class="grow"><div class="between"><h3>星知 Agent</h3><small>模拟模式</small></div><input id="request" aria-label="告诉星知 Agent 你的任务" placeholder="${hint}" onkeydown="if(event.key==='Enter')dispatchTask()"></div><button class="primary" onclick="dispatchTask()">${I('send')}发起任务</button></div><div class="row wrap shortcuts">${quick.map(a=>btn(...a,'mini')).join('')}${myWizard()&&canDevelop()?btn('继续上次制课','resumeDraft()','clock','mini'):''}</div></section>`
 }
 function dispatchTask(){let t=val('request')
  if(can('review','audit')&&/预检|检查|核查|风险|对比/.test(t))return chooseAudit()
@@ -289,7 +290,7 @@ function wizard(){
  let end=i>=5
  body=`<div class="between wrap mb"><h2>专家访谈</h2>${pill(Math.min(i,5)+' / 5 已提取','indigo')}</div><div class="progress"><i style="width:${i*20}%"></i></div>
  ${d.answers.slice(0,i).map((s,j)=>`<details class="answer"><summary>${stageNames[j]}　${esc(s.slice(0,28))}</summary><p>${esc(s)}</p>${btn('修改回答',`interviewAt=${j};render()`,'pen','text')}</details>`).join('')}
- ${end?'<div class="notice mt">已提取五项经验。确认后将写入对应课程的案例、实操活动和迁移练习。</div>':`<div class="agentline">${bot}<div><small>研课 Agent　${stageNames[i]}</small><p>${i?`你刚才提到「${esc(d.answers[i-1].slice(0,28))}」。`:''}${prompts[i]}</p></div></div><textarea id="answer" placeholder="用自己的话回答，或填入一条案例试试" rows="5">${esc(d.answers[i]||'')}</textarea><div class="between wrap mt5">${btn('使用示例回答',`$('#answer').value=demoAnswers[${i}]`,'spark','text')}${btn('发送回答','answerIt()','send','primary')}</div>`}`
+ ${end?'<div class="notice mt">已提取五项经验。确认后将写入对应课程的案例、实操活动和迁移练习。</div>':`<div class="agentline">${bot}<div><small>星知 Agent　${stageNames[i]}</small><p>${i?`你刚才提到「${esc(d.answers[i-1].slice(0,28))}」。`:''}${prompts[i]}</p></div></div><textarea id="answer" placeholder="用自己的话回答，或填入一条案例试试" rows="5">${esc(d.answers[i]||'')}</textarea><div class="between wrap mt5">${btn('使用示例回答',`$('#answer').value=demoAnswers[${i}]`,'spark','text')}${btn('发送回答','answerIt()','send','primary')}</div>`}`
  side=`<h3>经验笔记</h3><p class="note">${esc(d.title)}　/　${esc(d.audience)}</p>`+stageNames.map((s,j)=>`<div class="excerpt"><b>${s}</b><p>${esc(d.answers[j]||'等待访谈')}</p></div>`).join('')
  }else if(n===1){
  body=way===2?`<h2>用三个问题提炼实操方法</h2>${dfield('task','具体的业务任务',2)}${dfield('how','操作步骤与关键判断',4)}${dfield('judge','学员应提交什么结果',2)}`:way===3?`<h2>选择参考材料</h2><p class="note">内置 PDF 提供基础大纲。可选一份课件，或导入本机 TXT / Markdown 讲义作为案例。</p>${can(2)?`<label class="field">复用课件</label>${pick('deck',['选择课件',...assetList().filter(a=>a.kind===0).map(a=>a.name)],0,"if(+this.value){draft.evidence=assetList().filter(a=>a.kind===0)[+this.value-1].body;keep();render()}")}`:''}<label class="field">导入文字讲义</label><input type="file" accept=".md,.txt" onchange="importTxt(this)">${dfield('evidence','本节补充材料',7)}`:`<h2>Agent 拟定的研发任务</h2><p class="desc">围绕「${esc(d.ask)}」，先复用 PDF 中的课程结构，再为重点课程编排实战任务和评分标准。</p>${dfield('goal','预期成果',3)}${dfield('focus','课堂实践任务',3)}`

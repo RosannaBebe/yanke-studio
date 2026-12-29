@@ -1,0 +1,71 @@
+name: 星知版本管理
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 输入要恢复的历史版本，如 v1.0.0。B 和 C 将一起回滚，并保留当前版本。
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: xingzhi-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 校验发布基线与版本
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          base=9d5f05537bf8e8eedc2bfd217a52a1d4ca63c442
+          test "$(git rev-parse origin/releases/v1.0.0)" = "$base"
+          if ! git show-ref -q --verify refs/tags/v1.0.0; then
+            git push origin "$base:refs/tags/v1.0.0"
+          fi
+          node scripts/version.mjs current
+      - name: 将历史快照恢复为一个新提交
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          node scripts/version.mjs restore "$TARGET"
+          git add -u
+          git commit -m "恢复 $TARGET，发布 $(node scripts/version.mjs current)"
+      - name: 验证并保存版本快照
+        run: |
+          set -euo pipefail
+          for file in *.js agents/*.js resources/*.js; do node --check "$file"; done
+          version=$(node scripts/version.mjs current)
+          for ref in "refs/tags/$version" "refs/heads/releases/$version"; do
+            existing=$(git ls-remote --refs origin "$ref" | cut -f1)
+            if [[ -n "$existing" && "$existing" != "$(git rev-parse HEAD)" ]]; then
+              echo "已存在同名版本，禁止覆盖，请使用新版本号。"
+              exit 1
+            fi
+          done
+          refs=("HEAD:refs/tags/$version" "HEAD:refs/heads/releases/$version")
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            refs+=("HEAD:refs/heads/main")
+          fi
+          git push --atomic origin "${refs[@]}"
+      - name: 请求 GitHub Pages 重新发布恢复后的主分支
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
