@@ -35,7 +35,9 @@ target:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12 21 3M17 3v4h4',
 list:'M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5'
 }
 function I(name,size=18){return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="${paths[name]}"/></svg>`}
-const logo=`<img width="38" height="38" src="brand/xingzhi.svg?v=${document.querySelector('meta[name="version"]').content.slice(1)}" alt="">`
+const brandVersion=document.querySelector('meta[name="version"]').content.slice(1)
+const logo=`<img width="36" height="36" src="brand/xingzhi.svg?v=${brandVersion}" alt="">`
+const bot=`<img class="agent-mark" width="54" height="54" src="brand/agent.svg?v=${brandVersion}" alt="">`
 let artNum=0
 function art(n=0){
 let k='a'+artNum++,[a,b,c]=[['#263abb','#778bff','#96efff'],['#047877','#36c3af','#baffd5'],['#6839bf','#b486ff','#ffe0ff'],['#b24619','#ff9c54','#ffed83']][n%4]

@@ -1,4 +1,4 @@
-# <img src="brand/xingzhi.svg" width="36" alt=""> 星知
+# <img src="brand/xingzhi.svg" width="36" alt=""> 星知Studio
 
 面向课程研究员、质量评估老师和讲师的智能课程研发平台。
 

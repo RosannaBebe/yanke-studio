@@ -82,7 +82,7 @@ function nav(){
  <button class="mobile-open icon" aria-label="打开导航" aria-controls="sidebar" onclick="toggleNav()">${I('hamburger',20)}</button>
  <div class="veil" onclick="toggleNav()"></div>
  <aside id="sidebar" aria-label="主导航">
-   <button class="brand" aria-label="星知" onclick="go(firstMenu())">${logo}<span><b>星知</b></span></button>
+   <button class="brand" aria-label="星知Studio" onclick="go(firstMenu())">${logo}<span><b>星知</b><strong lang="en">Studio</strong></span></button>
    <div class="nav-scroll">
      <div class="menu">${sections}</div>
      <div class="menu foot">
@@ -114,7 +114,7 @@ function nav(){
 function go(n){if(n!==-1&&!permittedRoute(n))return deny();if(page===5&&n!==5&&!leavePermissions())return;page=n;personal=false;filter='';view='全部';closeModal();document.body.classList.remove('mobile');render();window.scrollTo(0,0)}
 function render(){refreshStudioState();if(!permittedRoute(page))page=firstMenu();nav();$('#main').innerHTML=`<div class="shell">${roleBanner()}${page===-1?noAccess():page==0?dashboard():page==1?projects():page===7?wizard():page===5?permissions():page===6?editor():page===9?agentManager():page===10?memoryManager():page===11?resourceCenter():library()}</div>`;if(page===5)syncMixed();if($('#chart'))chart();if($('#tree')){$('#tree').scrollTop=scrollY0}}
 function switcher(){showSwitcher()}
-function guide(){modal('星知 演示指南',`<div class="stack"><div class="notice">项目 Project 下有多个模块 Module，每个模块包含课程 Course。课程按顺序组织课堂活动 Activity。每项活动可挂载课件、试卷等教学资料 SCO，由图文、视频、脚本、试题等素材组成。</div><p><b>1　研究员</b>　在工作台查看课程使用、审核进度与行业动态。点击「开始制课」，为给定课程新建一份独立方案。也可以打开待修改项目，处理意见再提交。</p><p><b>2　质评老师</b>　点击右上角头像切换角色。进入待审项目，选中具体课程，检查内容和材料，退回或复核发布。</p><p><b>3　讲师</b>　从已发布基础版按课程备课。保存个人改动，演示授课或反馈。若基础版更新，可比较和选择更新项。</p><p><b>4　Agent 和资源</b>　在「Agent 构建」维护制课方式和指令，在「Memory 管理」给各个 Agent 补充记忆。制课时可选用 Agent，在方案预览核对引用内容。「课程资源」可跨库查找、归类和追踪引用。</p><p><b>5　角色权限</b>　创建角色后勾选可见页面、操作和数据范围。保存后可预览，也可以在切换角色时选择成员。平台管理员保留全部管理权限。</p><div class="notice">《AI应用与智能体开发》V6.0 的大纲取自你提供的 PDF 第 4–45 页。V5.9、其他课程、角色、行业动态、数据及流程均为模拟。AI 使用本地模板，未接入在线模型、招聘平台或真实权限系统。数据仅存本浏览器。</div></div>`,btn('切换角色','switcher()','swap','primary'))}
+function guide(){modal('星知Studio 演示指南',`<div class="stack"><div class="notice">项目 Project 下有多个模块 Module，每个模块包含课程 Course。课程按顺序组织课堂活动 Activity。每项活动可挂载课件、试卷等教学资料 SCO，由图文、视频、脚本、试题等素材组成。</div><p><b>1　研究员</b>　在工作台查看课程使用、审核进度与行业动态。点击「开始制课」，为给定课程新建一份独立方案。也可以打开待修改项目，处理意见再提交。</p><p><b>2　质评老师</b>　点击右上角头像切换角色。进入待审项目，选中具体课程，检查内容和材料，退回或复核发布。</p><p><b>3　讲师</b>　从已发布基础版按课程备课。保存个人改动，演示授课或反馈。若基础版更新，可比较和选择更新项。</p><p><b>4　Agent 和资源</b>　在「Agent 构建」维护制课方式和指令，在「Memory 管理」给各个 Agent 补充记忆。制课时可选用 Agent，在方案预览核对引用内容。「课程资源」可跨库查找、归类和追踪引用。</p><p><b>5　角色权限</b>　创建角色后勾选可见页面、操作和数据范围。保存后可预览，也可以在切换角色时选择成员。平台管理员保留全部管理权限。</p><div class="notice">《AI应用与智能体开发》V6.0 的大纲取自你提供的 PDF 第 4–45 页。V5.9、其他课程、角色、行业动态、数据及流程均为模拟。AI 使用本地模板，未接入在线模型、招聘平台或真实权限系统。数据仅存本浏览器。</div></div>`,btn('切换角色','switcher()','swap','primary'))}
 function resetDemo(){if(!can(5,'configure')||permissionUI.back)return deny();modal('恢复初始演示？','将清除本浏览器内此次演示的项目修改、评审、资源、备课记录、Agent 配置与 Memory。',cancel()+btn('确认重置',`mediaStore('clear').catch(()=>{});resetAgents();state=fresh();seedData();initPermissions();go(0);toast('已恢复演示数据')`,'','danger'))}
 
 
@@ -253,7 +253,6 @@ function findResults(){let q=val('query').toLowerCase();let rows=[];permittedPro
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#modal').open){e.preventDefault();searchAll()}})
 
 
-const bot=`<svg viewBox="0 0 64 64" width="54" height="54"><defs><linearGradient id="agent" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#6cdcfe"/><stop offset=".48" stop-color="#536dff"/><stop offset="1" stop-color="#7d43ef"/></linearGradient></defs><path fill="url(#agent)" d="M33 4Q39 25 60 32Q39 38 33 60Q26 39 5 32Q26 25 33 4"/><circle fill="white" cx="33" cy="32" r="9"/><path d="M52 4q1 7 8 9-7 2-8 9-2-7-9-9 7-2 9-9" fill="#8781ff"/><circle cx="13" cy="49" r="4" fill="#6cbaff"/></svg>`
 function cockpit(){
 let hint=['输入想教的内容，或试试「帮我访谈专家，做一门 RAG 实战课」','检查评审材料，或定位待复核课程','查找上课用的课件、试卷或课程'][role]
 let quick=canDevelop()?[['访谈萃取','start(1,1)','message'],['从资料制课','start(0,3)','file'],...(canMakePaper()?[['智能组卷','compose(6)','layers']]:[])]:can('review','audit')?[['Agent 预检','chooseAudit()','spark'],['待审项目','go(1)','shield']]:can('teaching')?[['个人备课','go(1)','book']]:[];if(!canDevelop()&&role===0)hint='查找获授权的课程或资源'
