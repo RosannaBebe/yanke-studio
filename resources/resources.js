@@ -218,7 +218,7 @@ const ResourceHub = (() => {
     return head('课程资源','跨库查找教学资料与素材，查看它们在课件、试卷和课程中的引用。',add)
       +`<section class="panel" id="rcBody">${available().length?content():empty('当前角色尚未获授权访问任何资源库')}</section>`
   }
-  return {html, update, edit, preview, refs, create, classify, saveGroup, select}
+  return {html, update, edit, preview, refs, create, classify, saveGroup, select, image, groupName, typeName:k=>types[k][0]}
 })()
 function resourceCenter() { return ResourceHub.html() }
 

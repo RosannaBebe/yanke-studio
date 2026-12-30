@@ -4,6 +4,46 @@ const StudioHome = (() => {
   const placeholder='说说你想做什么，也可以上传大纲制作整套材料…'
   const examples = ['面向有 Python 基础的大学生，设计一门 6 小时的《RAG 企业知识库实战》课程。','帮我为零基础学员设计一节 45 分钟的 RAG 检索实操课。','《RAG 企业知识库实战》\n第一节 检索结果与 Top K\n目标：能对比两次检索，找出漏检原因。\n第二节 为回答标注来源\n学员：有 Python 基础的大学生']
   let session
+  const prompts=[
+    '今天需要制作什么？',
+    '这次想做哪份教学材料？',
+    '需要我帮您做些什么？',
+    '今天要为课堂准备什么？',
+    '咱们先做哪份材料？'
+  ]
+  function nextPrompt(){
+    // Keep the wording fixed while editing, even if the composer renders again.
+    const key='xingzhi.home.prompt.'+accountId
+    let last=session.prompt
+    try{last=localStorage.getItem(key)??last}catch{}
+    const next=prompts[(prompts.indexOf(last)+1)%prompts.length]
+    try{localStorage.setItem(key,next)}catch{}
+    return next
+  }
+  const periods=[
+    [5*60,'早上好'],[9*60,'上午好'],[11*60+30,'中午好'],[13*60+30,'下午好'],[18*60,'晚上好']
+  ]
+  const minutesNow=now=>now.getHours()*60+now.getMinutes()
+  function salutation(now){
+    return (periods.findLast(([start])=>start<=minutesNow(now))||periods.at(-1))[1]
+  }
+  // Update only the greeting when the time changes. The draft and prompt stay put.
+  let clock
+  function startClock(){
+    clearTimeout(clock)
+    const now=new Date(),next=new Date(now)
+    const upcoming=periods.find(([start])=>start>minutesNow(now))
+    next.setHours(0,upcoming?upcoming[0]:24*60+periods[0][0],0,0)
+    clock=setTimeout(updateTime,next-now)
+  }
+  function updateTime(){
+    const label=$('#homeSalutation')
+    if(!label)return
+    label.textContent=salutation(new Date())
+    startClock()
+  }
+  window.addEventListener('focus',updateTime)
+  document.addEventListener('visibilitychange',updateTime)
   function clear(){ session=null }
   function initCourses(){
     // Append once without renumbering existing projects, version snapshots or scoped grants.
@@ -134,9 +174,12 @@ const StudioHome = (() => {
     if(!session||session.actor!==accountId||session.role!==activeRoleId){
       session={actor:accountId,role:activeRoleId,index:0,text:'',sources:[],history:[],question:''}
     }
+    if(!session.prompt||!$('.home-greeting'))session.prompt=nextPrompt()
+    startClock()
+    const cite=resourcePages.some(k=>can(k))||availableOutlines().length>0
     session.sources=session.sources.filter(s=>s.plan?can('outline')&&canAccessProject(state.projs[s.project]):!s.id||assetList().some(a=>a.id===s.id))
     return `<section class="home-launch ${first?'first-visit':''}">
-      <h1 class="home-greeting"><span>${esc(actorName()[0])}老师好，</span>今天想教什么？</h1>
+      <h1 class="home-greeting"><span>${esc(actorName()[0])}老师，<span id="homeSalutation">${salutation(new Date())}</span>！</span>${session.prompt}</h1>
       <p class="home-caption">从一个主题规划整门课，也可以只做一份课件或讲义。</p>
       <div class="home-composer">
         ${session.question?`<div class="home-clarify"><div><span>${esc(session.history.join('，'))}</span>${btn('修改原话','StudioHome.revise()','','text')}</div><b>${I('spark')}${esc(session.question)}</b></div>`:''}
@@ -146,7 +189,7 @@ const StudioHome = (() => {
         <div class="home-tools">
           <input hidden type="file" id="homeFile" multiple accept="${MaterialFiles.accept}" onchange="StudioHome.upload(this)">
           ${btn('上传资料',"$('#homeFile').click()",'plus','')}
-          ${resourcePages.some(k=>can(k))?btn('引用资源','StudioHome.pickResource()','cite',''):''}
+          ${cite?`<button id="homeCite" aria-controls="resourceDrawer" aria-expanded="false" onclick="StudioHome.pickResource()">${I('cite',17)}引用资源</button>`:''}
           <button class="home-send" ${session.reading||(!session.text.trim()&&(!session.sources.length||session.history.length))?'disabled':''} onclick="StudioHome.send()" aria-label="发送任务" title="发送任务">发送 ${I('up',18)}</button>
         </div>
         <div id="homeHint" aria-live="polite">${hint()}</div>
@@ -160,7 +203,7 @@ const StudioHome = (() => {
       ${recent.length?`<section class="home-recent"><div class="between"><h2>${I('clock',20)}最近编辑的课程</h2>
         <button onclick="StudioHome.allCourses()">全部课程${I('chev',16)}</button></div>
         ${recent.map(courseRow).join('')}</section>`:''}
-    </section>`
+    </section>${cite?resourceDrawer():''}`
   }
   function courseRow({id,i,at},color){
     const u=state.projs[id].units[i],name=esc(u.title)
@@ -213,6 +256,7 @@ const StudioHome = (() => {
     if(session.sources.some(x=>s.id?s.id===x.id:!x.id&&s.name===x.name))return toast('该资料已添加')
     session.sources.push(s)
     $('#sourceList').innerHTML=chips();refresh()
+    if($('#resourceDrawer:not([inert])'))findResource()
   }
   async function upload(el){
     const files=Array.from(el.files),owner=session
@@ -229,18 +273,84 @@ const StudioHome = (() => {
       $('#mkUploadState').textContent=owner.warning
     }finally{owner.reading=false;el.disabled=false;if(owner===session&&active())refresh()}
   }
-  function pickResource(){
-    if(!active())return deny()
-    modal('引用资源','<input type="search" id="resourceKeyword" aria-label="搜索可用资源" placeholder="搜索已审大纲、课件、试题或素材" oninput="StudioHome.findResource()"><div id="homeAssets"></div>','',600)
-    findResource()
-    $('#resourceKeyword').focus()
+  const availableOutlines=()=>can('outline')?permittedProjects().filter(p=>p.syllabus?.phase==='production'):[]
+  function resourceDrawer(){
+    return `<div class="home-shade" aria-hidden="true" onclick="StudioHome.closeResources()"></div>
+      <section id="resourceDrawer" aria-labelledby="resourceTitle" inert>
+        <div class="ref-head">
+          <div class="between"><h2 id="resourceTitle">${I('cite',21)}引用资源</h2>
+            ${ic('x','关闭资源抽屉','StudioHome.closeResources()')}</div>
+          <label class="ref-search">${I('search',18)}
+            <input type="search" id="resourceKeyword" aria-label="搜索可用资源" placeholder="搜索资源名称、类型或分组" oninput="StudioHome.findResource()">
+          </label>
+          <div class="ref-filters" role="group" aria-label="资源类型"></div>
+        </div>
+        <div class="ref-meta"><span id="refCount" role="status"></span><span id="refUsage"></span></div>
+        <div id="homeAssets"></div>
+      </section>`
   }
-  function findResource(){
+  function pickResource(){
+    const drawer=$('#resourceDrawer')
+    if(!active()||!drawer)return deny()
+    if(!drawer.inert)return closeResources()
+    const tabs=[['all','全部']]
+    if(availableOutlines().length)tabs.push(['plan','已审大纲'])
+    for(const k of resourcePages)if(can(k))tabs.push([k,ResourceHub.typeName(k)])
+    $('.ref-filters').innerHTML=tabs.map(([k,label])=>`<button data-type="${k}" aria-pressed="${k==='all'}" onclick="StudioHome.findResource(this)">${label}</button>`).join('')
+    $('#resourceKeyword').value=''
+    $('#homeCite').setAttribute('aria-expanded','true')
+    drawer.inert=false
+    findResource()
+    $('#resourceKeyword').focus({preventScroll:true})
+  }
+  function closeResources(focus='#homeCite'){
+    const drawer=$('#resourceDrawer')
+    if(!drawer||drawer.inert)return
+    $('#homeCite').setAttribute('aria-expanded','false')
+    if(focus)$(focus)?.focus({preventScroll:true})
+    drawer.inert=true
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&$('#resourceDrawer:not([inert])')){
+      e.preventDefault()
+      closeResources()
+    }
+  })
+  document.addEventListener('focusin',e=>{
+    if($('#resourceDrawer:not([inert])')&&!e.target.closest('#resourceDrawer,#homeCite'))closeResources(null)
+  })
+  function findResource(filter){
+    if(!active()||!$('#resourceDrawer:not([inert])'))return
+    if(filter){
+      $('.ref-filters [aria-pressed=true]').setAttribute('aria-pressed','false')
+      filter.setAttribute('aria-pressed','true')
+    }
+    const type=$('.ref-filters [aria-pressed=true]').dataset.type
     const q=val('resourceKeyword').toLowerCase()
-    const outlines=can('outline')?permittedProjects().filter(p=>p.syllabus?.phase==='production'&&p.name.toLowerCase().includes(q))
-      .map(p=>`<button class="hot" onclick="StudioHome.useOutline(${p.id})">${I('list')}<div class="grow">${esc(p.name)}<small>已审大纲 · ${p.syllabus.chapters.length} 章</small></div>${I('plus')}</button>`).join(''):''
-    $('#homeAssets').innerHTML=outlines+assetList().filter(a=>(a.name+slides[a.kind]).toLowerCase().includes(q))
-      .map(a=>`<button class="hot" onclick="StudioHome.useResource(${state.lib.indexOf(a)})">${I(symbols[resourcePage(a)])}<div class="grow">${esc(a.name)}<small>${slides[a.kind]}</small></div>${I('plus')}</button>`).join('')||empty('没有匹配的资源')
+    const rows=[],sources=session.sources,full=sources.length>=MaterialFiles.maxDocs
+    function add(name,meta,icon,id,added,category=''){
+      if(![name,meta,category].some(t=>t.toLowerCase().includes(q)))return
+      rows.push(`<button class="ref-row" ${added||full?'disabled':''} data-id="${esc(id)}" onclick="StudioHome.${category?'useResource(this.dataset.id)':'useOutline(+this.dataset.id)'}">
+        ${icon}<span class="ref-label">${esc(name)}<small>${esc(meta)}</small></span>
+        ${added?`<span class="ref-added">${I('check',15)}已引用</span>`:I('plus',18)}</button>`)
+    }
+    if(type==='all'||type==='plan'){
+      for(const p of availableOutlines()){
+        add(p.name,`已审大纲 · ${p.syllabus.chapters.length} 章`,`<span class="rc-icon indigo">${I('list',19)}</span>`,
+          p.id,sources.some(s=>s.plan&&s.project===p.id))
+      }
+    }
+    for(const a of assetList()){
+      const k=resourcePage(a)
+      if(type!=='all'&&type!==String(k))continue
+      const meta=[...new Set([slides[a.kind],ResourceHub.groupName(a)])].join(' · ')
+      add(a.name,meta,ResourceHub.image(k),a.id,sources.some(s=>s.id===a.id),ResourceHub.typeName(k))
+    }
+    $('#refCount').textContent=`共 ${rows.length} 份资源`
+    $('#refUsage').textContent=full?'已达到资料上限':`已添加 ${sources.length} / ${MaterialFiles.maxDocs} 份资料`
+    const list=$('#homeAssets')
+    list.innerHTML=rows.join('')||empty(q?'没有找到相关资源，换个关键词试试':'此分类暂无可用资源')
+    list.scrollTop=0
   }
   function useOutline(id){
     const p=state.projs[id]
@@ -252,13 +362,13 @@ const StudioHome = (() => {
       return ['第'+(i+1)+'课 '+c.title+'｜'+c.mins+' 分钟\n目标：'+c.goal+'\n'+c.points.map(t=>t.name+'　'+(t.target==null?'':OutlineEngine.requirement(t)+'　')+t.train+' '+t.check).join('\n')]
     })
     const body=['课程名称：'+p.name,'学员：'+f.audience,'基础：'+OutlineEngine.levels[f.level],...sections].join('\n')
-    closeModal()
+    closeResources('#request')
     attach({name:p.name+' · 已审大纲',body,plan:true,project:id})
   }
-  function useResource(i){
-    const a=state.lib[i]
+  function useResource(id){
+    const a=state.lib.find(item=>String(item.id)===id)
     if(!active()||!permittedAsset(a))return deny()
-    closeModal()
+    closeResources('#request')
     attach({id:a.id,name:a.name})
   }
   function example(m){
@@ -332,5 +442,5 @@ const StudioHome = (() => {
     start(target===9?1:0,way,ask,{homeTarget:target,target,evidence})
   }
   return {active,initCourses,edited,clear,header,render:renderHome,tryPhrase,nextPhrase,revise,toggle,allCourses,searchUnits,openPart,
-    write,upload,remove,pickResource,findResource,useResource,useOutline,example,fillExample,send,begin}
+    write,upload,remove,pickResource,closeResources,findResource,useResource,useOutline,example,fillExample,send,begin}
 })()
