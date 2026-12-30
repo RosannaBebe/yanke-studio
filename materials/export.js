@@ -12,7 +12,7 @@ const MaterialExport=(()=>{
     const ink='182746'
     file.blocks.forEach(([name,body,phase],i)=>{
       const slide=deck.addSlide(),tone=colors[phase]||'405AF3'
-      const cover=i===0,accent=cover?'ACDFFF':tone
+      const cover=i===0&&file.blocks.length>1,accent=cover?'ACDFFF':tone
       slide.background={color:cover?'193080':'F4F7FF'}
       const shape=(type,x,y,w,h,c)=>slide.addShape(type,{x,y,w,h,line:{transparency:100},fill:{color:c}})
       const text=(str,x,y,w,h,fontSize,color,bold=false)=>slide.addText(str,{x,y,w,h,fontFace:'Microsoft YaHei',fontSize,color,bold,margin:0,fit:'shrink',valign:'middle',breakLine:false,paraSpaceAfter:8})
@@ -27,7 +27,7 @@ const MaterialExport=(()=>{
       text(stamp+'     /     '+phase,.86,.46,10,.5,16,accent,true)
       text(name,.85,cover?1.65:1.19,cover?8:11.65,cover?2.4:1.38,name.length>32?26:cover?41:32,cover?'FFFFFF':ink,true)
       text(body,cover?.88:1.28,cover?4.3:3.12,cover?10.4:10.74,cover?1.4:2.45,body.length>100?17:22,cover?'D7E9FF':ink)
-      text(cover?pack.minutes+' 分钟    /    测 · 学 · 练 · 评':MaterialPlan.clip(pack.name,46),.88,6.62,10,.44,13,cover?'C2DAFF':'627392')
+      text(cover?(pack.caption||pack.minutes+' 分钟    /    测 · 学 · 练 · 评'):MaterialPlan.clip(pack.name,46),.88,6.62,10,.44,13,cover?'C2DAFF':'627392')
       text(num(i+1)+' / '+num(file.blocks.length),11.45,6.62,1.35,.44,13,accent,true)
     })
     return deck.write({outputType:'blob',compression:true})
@@ -37,7 +37,7 @@ const MaterialExport=(()=>{
     const para=(text,size=23,color='263755',bold=false,before=0)=>`<w:p><w:pPr>${bold?'<w:keepNext/>':''}<w:spacing w:before="${before}" w:after="110" w:line="380" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Microsoft YaHei"/>${bold?'<w:b/>':''}<w:color w:val="${color}"/><w:sz w:val="${size}"/></w:rPr><w:t xml:space="preserve">${xml(text)}</w:t></w:r></w:p>`
     zip.file('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
     zip.file('_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
-    const body=para(stamp+'     /     '+file.title+'     /     '+pack.minutes+' 分钟',20,'405AF3',true)+para(pack.name,38,'182746',true,120)+file.blocks.map(([h,b],i)=>para(num(i+1)+'    '+h,27,'294DC0',true,210)+b.split('\n').map(line=>para(line)).join('')).join('')
+    const body=para(stamp+'     /     '+file.title+(pack.duration?'     /     '+pack.duration:pack.minutes?'     /     '+pack.minutes+' 分钟':''),20,'405AF3',true)+para(pack.name,38,'182746',true,120)+file.blocks.map(([h,b],i)=>para(num(i+1)+'    '+h,27,'294DC0',true,210)+b.split('\n').map(line=>para(line)).join('')).join('')
     zip.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1120" w:right="1270" w:bottom="1120" w:left="1270"/></w:sectPr></w:body></w:document>`)
     return zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})
   }

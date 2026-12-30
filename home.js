@@ -1,8 +1,7 @@
 // Research home. Course identity is (project id, unit index), independent of its current title or status.
 const StudioHome = (() => {
   const active = () => page === 0 && can(0,'agent') && canDevelop()
-  const choices = ['生成课程大纲','教学设计提效','按大纲生成材料']
-  const prompts = ['输入课程主题，例如「面向大学生的 RAG 企业知识库实战，6 小时」…','告诉我学员基础、课时和教学目标，或上传一份课程大纲…','上传或粘贴课程大纲，附上手头的资料。我会先和你确认大纲，再制作第一节课的 PPT、讲义和实操作业。']
+  const placeholder='说说你想做什么，也可以上传大纲制作整套材料…'
   const examples = ['面向有 Python 基础的大学生，设计一门 6 小时的《RAG 企业知识库实战》课程。','帮我为零基础学员设计一节 45 分钟的 RAG 检索实操课。','《RAG 企业知识库实战》\n第一节 检索结果与 Top K\n目标：能对比两次检索，找出漏检原因。\n第二节 为回答标注来源\n学员：有 Python 基础的大学生']
   let session
   function clear(){ session=null }
@@ -78,43 +77,87 @@ const StudioHome = (() => {
     const menu=$('.home-space[open]')
     if(menu&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}
   })
-  function modeButtons(emptyHome){
-    return choices.map((name,i)=>`<button aria-label="${name}" aria-pressed="${session.mode===i}" onclick="StudioHome.choose(${i})">${emptyHome?
-      `${modeArt(i)}<span><strong>${name}</strong><small>${modeInfo[i][1]}</small></span>`:
-      I(['tech','cap','ppt'][i],i===1?22:21)+name}</button>`).join('')
+  function message(){
+    const answer=session.text.trim()
+    const unit=session.unit&&/^\d+$/.test(answer)?' 页':''
+    return [...session.history,answer+unit].filter(Boolean).join('，')
   }
-  function choose(mode){
-    session.mode=mode
-    document.querySelectorAll('.home-modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
-    $('#request').placeholder=prompts[mode]
-    $('#exampleName').textContent=exampleName()
-    $('#mkFormats').hidden=mode!==2
+  function hint(){
+    const s=session
+    if(s.text.trim()||s.sources.length||s.history.length){
+      const task=QuickPlan.infer(message(),s.sources.map(({name})=>({name})))
+      const suggestion=QuickPlan.summary(task)||(s.question?'补充一句就可以继续':'告诉我想做成什么，我会按需准备。')
+      const see={outline:0,design:1,kit:2}[task.route]
+      return `<span class="home-route">${I('spark',18)}${esc(suggestion)}</span>${see!=null?btn('查看示例',`StudioHome.example(${see})`,'eye','home-swap'):''}`
+    }
+    return `<span class="home-hint-title">${I('spark',18)}你可以这样说</span>
+      <button class="home-quote" title="填入这句话" onclick="StudioHome.tryPhrase()">${esc(QuickPlan.examples[s.index])}${I('external',15)}</button>
+      <button class="home-swap" onclick="StudioHome.nextPhrase()">${I('reset',15)}换一句</button>`
   }
-  function exampleName(){return session.mode===0?'查看课程大纲示例':'查看'+modeInfo[session.mode][0]+'成果示例'}
+  function refresh(){
+    $('#homeHint').innerHTML=hint()
+    $('.home-send').disabled=session.reading||(!session.text.trim()&&(!session.sources.length||session.history.length))
+    $('#mkFormats').hidden=!session.sources.length
+  }
+  function write(value){session.text=value;refresh()}
+  function nextPhrase(){
+    session.index=(session.index+1)%QuickPlan.examples.length
+    refresh()
+    $('.home-swap')?.focus({preventScroll:true})
+  }
+  function fill(text){
+    const el=$('#request')
+    el.value=text
+    write(text)
+    el.focus()
+  }
+  function tryPhrase(){fill(QuickPlan.examples[session.index])}
+  function followUp(task){
+    session.history=[message()]
+    session.question=task.question
+    session.unit=task.unit
+    session.text=''
+    render()
+    $('#request').focus()
+  }
+  function revise(){
+    const old=message()
+    session.history=[]
+    session.question=''
+    session.unit=''
+    session.text=old
+    render()
+    $('#request').focus()
+  }
   function renderHome(){
     const recent=recents(), first=!recent.length
     if(!session||session.actor!==accountId||session.role!==activeRoleId){
-      session={actor:accountId,role:activeRoleId,mode:0,text:'',sources:[]}
+      session={actor:accountId,role:activeRoleId,index:0,text:'',sources:[],history:[],question:''}
     }
     session.sources=session.sources.filter(s=>s.plan?can('outline')&&canAccessProject(state.projs[s.project]):!s.id||assetList().some(a=>a.id===s.id))
     return `<section class="home-launch ${first?'first-visit':''}">
       <div class="home-agent">${bot}<span>星知 <b>Super Agent</b></span></div>
       ${first?'<h1>今天想从哪一步开始？</h1>':''}
-      <div class="home-modes" role="group" aria-label="研课任务">${modeButtons(first)}</div>
+      <p class="home-caption">一句话就能做课件、写讲义，或准备导学课。</p>
       <div class="home-composer">
+        ${session.question?`<div class="home-clarify"><div><span>${esc(session.history.join('，'))}</span>${btn('修改原话','StudioHome.revise()','','text')}</div><b>${I('spark')}${esc(session.question)}</b></div>`:''}
         <div id="sourceList">${chips()}</div>
-        <textarea id="request" rows="2" aria-label="告诉星知 Super Agent 你的任务" placeholder="${prompts[session.mode]}"
+        <textarea id="request" rows="2" aria-label="告诉星知 Super Agent 你的任务" placeholder="${session.question?'在这里补充你的想法…':placeholder}"
           oninput="StudioHome.write(this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing&&!event.shiftKey){event.preventDefault();StudioHome.send()}">${esc(session.text)}</textarea>
         <div class="home-tools">
           <input hidden type="file" id="homeFile" multiple accept="${MaterialFiles.accept}" onchange="StudioHome.upload(this)">
-          ${btn('上传资料',"$('#homeFile').click()",'paper','')}
+          ${btn('上传资料',"$('#homeFile').click()",'plus','')}
           ${resourcePages.some(k=>can(k))?btn('引用资源','StudioHome.pickResource()','cite',''):''}
-          <button class="home-send" onclick="StudioHome.send()" aria-label="发送任务" title="发送任务">${I('up',22)}</button>
+          <button class="home-send" ${session.reading||(!session.text.trim()&&(!session.sources.length||session.history.length))?'disabled':''} onclick="StudioHome.send()" aria-label="发送任务" title="发送任务">发送 ${I('up',18)}</button>
         </div>
+        <div id="homeHint" aria-live="polite">${hint()}</div>
       </div>
-      <div id="mkFormats" ${session.mode===2?'':'hidden'}>支持 DOCX、PPTX、XLSX、文字版 PDF、文本和代码　·　每份最多读取 2.4 万字</div>
+      <div id="mkFormats" ${session.sources.length?'':'hidden'}>支持 DOCX、PPTX、XLSX、文字版 PDF、文本和代码　·　每份最多读取 2.4 万字</div>
       <div id="mkUploadState" role="status">${esc(session.warning)}</div>
-      <button class="home-example" onclick="StudioHome.example()">${I('eye')}<span id="exampleName">${exampleName()}</span>${I('external',16)}</button>
+      <div class="home-samples">${I('eye',17)}查看成果示例
+        <button onclick="StudioHome.example(0)">课程大纲</button>
+        <button onclick="StudioHome.example(2)">首课材料包</button>
+      </div>
       ${recent.length?`<section class="home-recent"><div class="between"><h2>${I('clock',20)}最近编辑的课程</h2>
         <button onclick="StudioHome.allCourses()">全部课程${I('chev',16)}</button></div>
         ${recent.map(courseRow).join('')}</section>`:''}
@@ -165,18 +208,18 @@ const StudioHome = (() => {
   function chips(){
     return session.sources.map((s,i)=>`<button class="home-chip" onclick="StudioHome.remove(${i})" title="移除${esc(s.name)}">${I('file',16)}<span>${esc(s.name)}${s.cut?' · 已截取':''}</span>${I('x',15)}</button>`).join('')
   }
-  function remove(i){session.sources.splice(i,1);$('#sourceList').innerHTML=chips()}
+  function remove(i){session.sources.splice(i,1);$('#sourceList').innerHTML=chips();refresh()}
   function attach(s){
     if(session.sources.length>=MaterialFiles.maxDocs)return toast('最多可引用 10 份资料')
     if(session.sources.some(x=>s.id?s.id===x.id:!x.id&&s.name===x.name))return toast('该资料已添加')
     session.sources.push(s)
-    $('#sourceList').innerHTML=chips()
+    $('#sourceList').innerHTML=chips();refresh()
   }
   async function upload(el){
     const files=Array.from(el.files),owner=session
     el.value=''
     if(owner.reading)return
-    owner.reading=true
+    owner.reading=true;refresh()
     $('#mkUploadState').textContent='正在本地提取正文…'
     el.disabled=true
     try{
@@ -185,17 +228,17 @@ const StudioHome = (() => {
       for(const doc of docs)attach(doc)
       owner.warning=warnings.join('\n')
       $('#mkUploadState').textContent=owner.warning
-    }finally{owner.reading=false;el.disabled=false}
+    }finally{owner.reading=false;el.disabled=false;if(owner===session&&active())refresh()}
   }
   function pickResource(){
     if(!active())return deny()
-    modal('引用资源','<input type="search" id="resourceKeyword" aria-label="搜索可用资源" placeholder="搜索课件、试题、试卷或素材" oninput="StudioHome.findResource()"><div id="homeAssets"></div>','',600)
+    modal('引用资源','<input type="search" id="resourceKeyword" aria-label="搜索可用资源" placeholder="搜索已审大纲、课件、试题或素材" oninput="StudioHome.findResource()"><div id="homeAssets"></div>','',600)
     findResource()
     $('#resourceKeyword').focus()
   }
   function findResource(){
     const q=val('resourceKeyword').toLowerCase()
-    const outlines=session.mode===2&&can('outline')?permittedProjects().filter(p=>p.syllabus?.phase==='production'&&p.name.toLowerCase().includes(q))
+    const outlines=can('outline')?permittedProjects().filter(p=>p.syllabus?.phase==='production'&&p.name.toLowerCase().includes(q))
       .map(p=>`<button class="hot" onclick="StudioHome.useOutline(${p.id})">${I('list')}<div class="grow">${esc(p.name)}<small>已审大纲 · ${p.syllabus.chapters.length} 章</small></div>${I('plus')}</button>`).join(''):''
     $('#homeAssets').innerHTML=outlines+assetList().filter(a=>(a.name+slides[a.kind]).toLowerCase().includes(q))
       .map(a=>`<button class="hot" onclick="StudioHome.useResource(${state.lib.indexOf(a)})">${I(symbols[resourcePage(a)])}<div class="grow">${esc(a.name)}<small>${slides[a.kind]}</small></div>${I('plus')}</button>`).join('')||empty('没有匹配的资源')
@@ -215,8 +258,7 @@ const StudioHome = (() => {
     closeModal()
     attach({id:a.id,name:a.name})
   }
-  function example(){
-    const m=session.mode
+  function example(m){
     const content=[
       `<h3>RAG 企业知识库实战 · 大纲节选</h3><p>大学生，具备 Python 基础。通过前测发现，学员需要练习从文档中定位证据。</p>
         <div class="trial"><b>第 1 章　认识检索</b><span>从原文中定位证据</span></div>
@@ -235,49 +277,46 @@ const StudioHome = (() => {
       ].map(([a,b],i)=>`<div><small>0${i+1}　${a}</small><b>${b}</b></div>`).join('')}</div><p><b>实操作业</b>　在实验页中分别运行 Top 1 和 Top 3，提交命中记录和漏检原因。</p>
       <details class="answer"><summary>查看参考答案</summary>先将 Top K 调到 3，核实召回片段包含答案，再对比生成结果。</details>`
     ]
-    modal(m===0?'课程大纲示例':modeInfo[m][0]+'成果示例',`<div class="home-question">${examples[m]}</div><div class="home-result">${content[m]}</div>`,btn('关闭','closeModal()')+btn('使用示例','StudioHome.fillExample()','pen','primary'),680)
+    modal(m===0?'课程大纲示例':modeInfo[m][0]+'成果示例',`<div class="home-question">${examples[m]}</div><div class="home-result">${content[m]}</div>`,btn('关闭','closeModal()')+btn('使用示例',`StudioHome.fillExample(${m})`,'pen','primary'),680)
   }
-  function fillExample(){
+  function fillExample(m){
     closeModal()
-    const el=$('#request')
-    session.text=el.value=examples[session.mode]
-    el.focus()
+    if(session.question)revise()
+    fill(examples[m])
   }
   function send(){
     if(!active())return deny()
-    const msg=val('request')
-    if(session.reading)return toast('资料还在读取中，请稍候')
-    if(session.mode===2){
-      const docs=session.sources.flatMap(src=>{
-        if(src.plan&&(!can('outline')||!canAccessProject(state.projs[src.project])))return []
-        if(!src.id)return src.body?[src]:[]
-        const a=state.lib.find(x=>x.id===src.id&&permittedAsset(x))
-        return a?[MaterialFiles.resource(a)]:[]
-      })
-      if(!msg&&!docs.length){toast('请上传大纲或输入第一节课的主题');$('#request').focus();return}
+    const s=session
+    if(s.reading)return toast('资料还在读取中，请稍候')
+    s.text=val('request')
+    const docs=s.sources.flatMap(src=>{
+      if(src.plan&&(!can('outline')||!canAccessProject(state.projs[src.project])))return []
+      if(!src.id)return src.body?[src]:[]
+      const a=state.lib.find(x=>x.id===src.id&&permittedAsset(x))
+      return a?[MaterialFiles.resource(a)]:[]
+    })
+    if(!s.text&&(!docs.length||s.history.length)){$('#request').focus();return}
+    const msg=message(),task=QuickPlan.infer(msg,docs)
+    if(task.question)return followUp(task)
+    if(s.history.length)revise()
+    if(task.route==='quick')return QuickDraft.open(task,docs)
+    if(task.route==='kit'){
       if(MaterialStudio.start(msg,docs))clear()
       return
     }
-    if(!msg){toast(session.mode===0?'请先输入课程主题':'请先描述想完成的任务');$('#request').focus();return}
-    const s=session, m=s.mode
-    const evidence=s.sources.map(src=>{
-      const a=src.id&&state.lib.find(x=>x.id===src.id&&permittedAsset(x))
-      if(src.id&&!a)return ''
-      const content=a?[a.body,...(a.parts||[]).map(t=>t.name+' '+(t.body||''))].filter(Boolean).join('\n'):src.body
-      return '《'+src.name+'》\n'+content.slice(0,12000)
-    }).filter(Boolean).join('\n\n')
-    if(m===0){
+    const evidence=docs.map(doc=>'《'+doc.name+'》\\n'+doc.body.slice(0,12000)).join('\\n\\n')
+    if(task.route==='outline'){
       if(CoursePlan.start(msg,evidence))clear()
       return
     }
-    const src=msg+'\n'+evidence
+    const src=msg+'\\n'+evidence
     const target=/LangGraph|多\s*Agent/i.test(src)?10:/RAG|检索|向量|知识库/i.test(src)?9:/Python|字典|函数/i.test(src)?4:0
     const topic=outline.flatMap(g=>g.list)[target].title
     const mins=Math.min(240,Math.max(5,Number(msg.match(/(\d+)\s*分钟/)?.[1])||45))
     const times=[.12,.34,.78,1].map(x=>Math.round(mins*x))
     const result=['问题导入：展示一个失败的案例，收集学员的猜测。','教师演示：逐步演示'+topic+'，标注每一步的输入与输出。','学员实操：更换一组输入，自行复现并保留两组结果。','课堂检验：请学员解释差异，并提出一项改进。'].map((v,i)=>(times[i]-(times[i-1]||0))+' 分钟　'+v).join('\n')
     const foot=btn('返回输入框','closeModal()')+btn('进入制课','StudioHome.begin()','chev','primary')
-    modal(modeInfo[m][0]+' · 任务草稿',`<p class="note">本地模拟，可修改草稿再进入制课。${myWizard()?'新任务会替换未完成的制课草稿。':''}</p>${input('homePlan','任务与预期成果',msg+'\n\n'+result,8)}${evidence?input('homeEvidence','参考资料',evidence,4):''}`,foot,650)
+    modal('教学设计 · 任务草稿',`<p class="note">本地模拟，可修改草稿再进入制课。${myWizard()?'新任务会替换未完成的制课草稿。':''}</p>${input('homePlan','任务与预期成果',msg+'\n\n'+result,8)}${evidence?input('homeEvidence','参考资料',evidence,4):''}`,foot,650)
     s.target=target
   }
   function begin(){
@@ -289,6 +328,6 @@ const StudioHome = (() => {
     clear()
     start(target===9?1:0,way,ask,{homeTarget:target,target,evidence})
   }
-  return {active,initCourses,edited,clear,header,render:renderHome,choose,toggle,allCourses,searchUnits,openPart,
-    write(value){session.text=value},upload,remove,pickResource,findResource,useResource,useOutline,example,fillExample,send,begin}
+  return {active,initCourses,edited,clear,header,render:renderHome,tryPhrase,nextPhrase,revise,toggle,allCourses,searchUnits,openPart,
+    write,upload,remove,pickResource,findResource,useResource,useOutline,example,fillExample,send,begin}
 })()

@@ -37,14 +37,17 @@ const LessonBuilder=(()=>{
       transfer:'替换为一批包含退货的记录，补充一条失败用例和修复说明。'
     }]
   ]
+  function profile(subject){
+    return profiles.find(([re])=>re.test(subject))?.[1]
+  }
   function make(d,index){
     const lesson=d.lessons[index],f=d.facts,refs=matches(d,index),name=lesson.title
     const subject=name+' '+lesson.detail
-    const mode=profiles.find(([re])=>re.test(subject))||profiles.find(([re])=>re.test(d.title))
+    const mode=profile(subject)||profile(d.title)
     const topic=clip(name,70)
     const objective=clip((index===0&&f.detail)||lesson.detail||'完成「'+topic+'」的示范任务，并独立复现关键步骤。',280)
     const example=refs[0]?.body||lesson.detail||objective
-    const content={...(mode?.[1]||{
+    const content={...(mode||{
       case:'怎样判断「'+topic+'」的成果符合要求？',
       concept:'从「'+clip(example,100)+'」中标出对象、关键操作和成功条件，区分必要步骤和可选步骤。',
       demo:'展示一个「'+topic+'」的完整案例，边做边标记关键决策。刻意省略一个条件，让学员指出对结果的影响。',
@@ -114,5 +117,5 @@ const LessonBuilder=(()=>{
       sco:pack.files.filter(file=>file.stage===i).map(f=>({kind:f.kind,name:pack.name+' · '+f.title,
         parts:f.blocks.map(([name,body])=>({name,body,kind:f.kind===6?1:2,...(f.kind===6?{score:100}:{})}))}))}))
   }
-  return {make,activitiesFor}
+  return {make,activitiesFor,profile}
 })()
