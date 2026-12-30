@@ -285,11 +285,13 @@ const OutlineEngine = (() => {
   function classify(name){
     if(/MCP|大模型|生成式|提示词|少样本|智能体|多\s*Agent|LangGraph|RAG|重排|混合检索|共享状态与消息/i.test(name))
       return [1,'涉及模型或智能体工具链，接口和实践仍在变化，请对照实际版本核实。']
-    if(/HTTP|函数|列表|参数|变量|索引|字段|语法|关键词|定位证据|向量检索|切片边界|向量表示|事务|CSV|订单|统计|状态码|Top K|数据类型|路由|接口契约/i.test(name))
+    if(/HTTP|函数|列表|参数|变量|索引|字段|语法|关键词|定位证据|向量检索|切片边界|向量表示|事务|CSV|订单|统计|状态码|Top K|数据类型|路由|接口契约|发送查询请求|请求校验/i.test(name))
       return [0,'属于通用基础或常用操作。']
-    return [2,'现有资料不足以判断，请结合课程更新记录和行业实践核实。']
+    return [2,'未识别出明确的技术更新，可按自己的熟悉程度安排备课。']
   }
   const demonstrations={
+    'HTTP 方法与状态码':['并排展示两条 GET 请求，分别返回 200 和 404。请学员指出方法、资源路径与响应状态码。','给出两份查询记录，让学员判断哪次找到了订单，说明证据在哪里。','请求与响应对照图、两份订单查询记录'],
+    '路由与参数绑定':['把 /orders/42 和 /orders/91 对照到同一条路由，标出固定路径和变化的参数。','给出三条路径，先写下订单编号，再运行接口核对。','路由对照图、路径样例、接口运行记录'],
     '切片边界与向量表示':['把一条跨段的退款规则用两种方式切片，标出条件和结论是否同时保留。','从两组切片中选出能完整回答问题的一组，说明原因。','原文、切片对照图、检索问题卡'],
     'Top K 与召回率':['把正确段落排在第 3 位，逐步展开检索列表。','分别圈出 K 为 1 和 3 时能看到的证据，解释为什么漏检。','检索结果排序图、召回记录表'],
     'RAG 上下文与引用约束':['对比同一问题在有证据和无证据时的两次回答，逐句连回原文。','标出缺少支持的断言，改写成有引用的回答或拒答。','带段落编号的文档、回答对照课件'],
@@ -311,6 +313,11 @@ const OutlineEngine = (() => {
     if(!skill&&Object.hasOwn(demonstrations,name)){
       const [teach,train,material]=demonstrations[name]
       Object.assign(result,{teach,train,material})
+    }
+    if(skill&&name==='发送查询请求'){
+      result.teach='在本地模拟环境演示一次订单查询，标出请求方法、订单编号和响应内容。'
+      result.train=(scaffold?'先跟做一次，再自行替换编号。':'')+'查询存在和不存在的订单各一次，记录两次请求的状态码和返回内容。'
+      result.material='本地模拟接口、示例订单、请求与响应记录表'
     }
     if(target===0)result.train=skill?'保留分步提示，逐步核对结果。'+result.probe:'对照概念图，从一组正反例中找出符合条件的例子。'
     if(target===2)result.train+=skill?'更换情境后再试一次，说明需要调整的地方。':'对照实际案例说明判断依据。'
@@ -353,14 +360,15 @@ const OutlineEngine = (() => {
     }
     return p
   }
-  function generate(f,diagnosis,evidence){
+  function generate(f,diagnosis,evidence,withMethods=true){
     const rows=planRows(f,evidence), total=minutes(f)
     const defaults=diagnose(f,evidence)
     const chapters=rows.map(([title,k,s,ex],i)=>{
       const points=[k,s].map((name,j)=>{
         const base=defaults[i*2+j]
         const d=diagnosis.find(x=>x.kind===base.kind&&x.name===name)??base
-        return plannedPoint({...base,...d},f)
+        return withMethods?plannedPoint({...base,...d},f):
+          {kind:d.kind,name,score:d.score,difficulty:d.difficulty,target:d.target,probe:d.probe}
       })
       return {title,goal:ex+'。',points}
     })
@@ -374,5 +382,5 @@ const OutlineEngine = (() => {
     return chapters
   }
   return {levels,ages,experience,minutes,parse,extract,aiUse,diagnose,generate,allocate,classify,point,
-    targets,difficulties,assessment,analyze,criterion,requirement,weigh,updatePoint}
+    targets,difficulties,assessment,analyze,criterion,requirement,weigh,updatePoint,plannedPoint}
 })()

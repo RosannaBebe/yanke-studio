@@ -246,8 +246,12 @@ const StudioHome = (() => {
     const p=state.projs[id]
     if(!active()||!canAccessProject(p)||!can('outline')||p.syllabus?.phase!=='production')return deny()
     const f=p.syllabus.profile
-    const body=['课程名称：'+p.name,'学员：'+f.audience,'基础：'+OutlineEngine.levels[f.level],...p.syllabus.chapters.map((c,i)=>
-      '第'+(i+1)+'课 '+c.title+'｜'+c.mins+' 分钟\n目标：'+c.goal+'\n'+c.points.map(t=>t.name+'　'+(t.target==null?'':OutlineEngine.requirement(t)+'　')+t.train+' '+t.check).join('\n'))].join('\n')
+    const sections=p.syllabus.chapters.flatMap((c,i)=>{
+      if(OutlineLessons.ready(c))return ['第'+(i+1)+'章 '+c.title,...c.lessons.map((l,j)=>
+        '第'+(j+1)+'节 '+l.title+'｜'+l.mins+' 分钟\n目标：'+c.goal+'\n'+OutlineLessons.text(l))]
+      return ['第'+(i+1)+'课 '+c.title+'｜'+c.mins+' 分钟\n目标：'+c.goal+'\n'+c.points.map(t=>t.name+'　'+(t.target==null?'':OutlineEngine.requirement(t)+'　')+t.train+' '+t.check).join('\n')]
+    })
+    const body=['课程名称：'+p.name,'学员：'+f.audience,'基础：'+OutlineEngine.levels[f.level],...sections].join('\n')
     closeModal()
     attach({name:p.name+' · 已审大纲',body,plan:true,project:id})
   }

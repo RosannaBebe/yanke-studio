@@ -4,7 +4,7 @@ const CoursePlan = (() => {
   const engine=OutlineEngine
   const steps=['学员画像','教学起点','大纲编排','研习与定稿','大纲审核']
   const scores=['未掌握','需引导','已掌握']
-  const trends=['常规','新兴','待核实']
+  const trends=['常规','新兴','未判断是否新兴']
   const readiness=['无需预习','需先学习','需先操练','已掌握','已完成研习']
   const methods={teach:'教授方式',train:'训练方式',material:'建议材料',check:'验收标准'}
   const current=()=>pro()?.syllabus
@@ -20,7 +20,7 @@ const CoursePlan = (() => {
   const button=(label,action,icon='',style='btn')=>btn(label,'CoursePlan.'+action,icon,style)
   const title=(label,meta='',action='')=>`<div class="sy-title"><div><h2>${esc(label)}</h2>${meta?`<p>${esc(meta)}</p>`:''}</div>${action}</div>`
   const options=(arr,i)=>arr.map((label,k)=>`<option value="${k}" ${+i===k?'selected':''}>${esc(label)}</option>`).join('')
-  const tag=p=>pill(trends[p.trend]+(p.trend===2?'':p.kind),['','purple','orange'][p.trend])
+  const tag=p=>p.trend===1?pill('新兴'+p.kind,'purple'):pill(p.kind+'点',p.kind==='技能'?'green':'indigo')
   const mark=()=>{StudioHome.edited(pro(),0);save()}
   const refresh=()=>{closeModal();render();window.scrollTo(0,0)}
   function start(request,evidence){
@@ -369,12 +369,16 @@ const CoursePlan = (() => {
   }
   function back(n){
     if(!editor()||n>=current().step)return
+    studio.leave()
     current().confirmed=false;current().step=n;mark();refresh()
   }
   function syncPlan(s){
     for(const {p} of allPoints(s)){
       const d=s.diagnosis.find(x=>x.kind===p.kind&&x.name===p.name)
-      if(d)engine.updatePoint(p,d,s.profile)
+      if(d){
+        if(p.teach)engine.updatePoint(p,d,s.profile)
+        else Object.assign(p,{score:d.score,difficulty:d.difficulty,target:d.target,probe:d.probe})
+      }
     }
     engine.weigh(s.chapters)
   }
@@ -382,99 +386,61 @@ const CoursePlan = (() => {
     if(!editor()||current().step!==1)return
     const s=current(),key=planKey(s)
     if(!force&&s.chapters.length&&s.generated!==key){
-      return modal('更新课程大纲','画像或教学要求已变动。重新生成将替换当前大纲。保留现有章节时，会同步同名要点的难度和结课要求，保留自定义教法、练习和课时。',cancel()+button('保留现有章节','generate(2)')+button('重新生成','generate(true)','spark','primary'))
+      return modal('更新课程大纲','画像或教学要求已变动。重新生成将替换当前大纲。保留现有章节时，会同步同名要点的难度和结课要求，保留自定义要点和教法，重新逐节设计。手动修改的教学环节会清除。',cancel()+button('保留现有章节','generate(2)')+button('重新生成','generate(true)','spark','primary'))
     }
     if(!s.chapters.length||force===true){
-      s.chapters=engine.generate(s.profile,s.diagnosis,s.evidence)
-      s.focus=0
+      s.chapters=engine.generate(s.profile,s.diagnosis,s.evidence,false)
+      lessons.reset(s)
     }else if(force===2){
-      if(engine.minutes(s.profile)<s.chapters.length)return toast('时长不足，请增加总时长或重新生成')
+      for(const c of s.chapters)lessons.seed(c)
+      if(engine.minutes(s.profile)<lessons.entries(s).length)return toast('每节至少需要 1 分钟，请增加总时长或重新生成')
       syncPlan(s)
-      if(s.allocated!==engine.minutes(s.profile))engine.allocate(s.chapters,engine.minutes(s.profile))
+      if(s.allocated!==engine.minutes(s.profile))lessons.distribute(s,engine.minutes(s.profile))
+      lessons.reset(s)
     }
     s.generated=key;s.allocated=engine.minutes(s.profile);s.step=2;mark();refresh()
   }
 
+  const lessons=OutlineLessons
+  const studio=createOutlineEditor({current,editor,options,button,title,bar,summary,mark,refresh,pointView})
+  const outline=studio.outline
   function pointView(p,i,j,edit){
-    return `<article class="sy-point"><div class="sy-title"><div class="row wrap">${pill(p.kind+'点',p.kind==='知识'?'indigo':'green')}<h3>${esc(p.name)}</h3>${tag(p)}</div>
+    return `<article class="sy-point"><div class="sy-title"><div class="row wrap">${pill(p.kind+'点',p.kind==='知识'?'indigo':'green')}<h3>${esc(p.name)}</h3></div>
       ${edit?`<div class="row">${button('编辑',`pointForm(${i},${j})`,'pen','text sm')}${ic('trash','删除要点',`CoursePlan.remove(${i},${j})`)}</div>`:''}</div>
       <dl>${p.target!=null?`<dt>学习要求</dt><dd>${engine.requirement(p)}</dd>`:''}${Object.entries(methods).map(([k,label])=>`<dt>${label}</dt><dd>${esc(p[k])}</dd>`).join('')}</dl>
-      <p class="sy-reason">${I('spark',15)} ${esc(p.reason)}${edit?'':' · '+readiness[p.readiness]+([1,2].includes(p.readiness)?'　'+esc(p.prep):'')}</p></article>`
+      ${!edit&&[1,2].includes(p.readiness)?`<p class="sy-reason">${readiness[p.readiness]} · ${esc(p.prep)}</p>`:''}</article>`
   }
-  function outline(s){
-    const i=s.focus,c=s.chapters[i],t=engine.minutes(s.profile),diff=t-sum(s)
-    return `${summary(s.profile)}<div class="sy-columns sy-outline">
-      <section class="panel sy-box sy-chapters">
-      ${title('章节目录',s.chapters.length+' 章 · '+allPoints(s).length+' 个要点',button('添加章节','chapterForm(-1)','plus','text sm'))}
-      <div class="sy-meter"><span style="width:${Math.min(100,sum(s)*100/t)}%"></span></div>
-      <div class="between"><small class="${diff?'sy-error':''}">${sum(s)} / ${t} 分钟${diff?'（'+(diff>0?'剩余':'超出')+Math.abs(diff)+'）':''}</small>${button('重新分配','balance()','','text sm')}</div>
-      <div class="sy-list">${s.chapters.map((v,k)=>`<button aria-pressed="${i===k}" onclick="CoursePlan.focus(${k})"><span>${num(k+1)}</span><b>${esc(v.title)}</b><small>${v.mins} 分钟</small></button>`).join('')}</div>
-      <p>先看每章时长，再核对知识与技能。新兴标记为本地规则建议，可在编辑中修正。</p></section>
-      <section class="panel sy-box">
-      ${title('第 '+(i+1)+' 章　'+c.title,c.goal,`<div class="row wrap">${button(c.mins+' 分钟 · 编辑',`chapterForm(${i})`,'pen','text sm')}${i?ic('up','上移章节','CoursePlan.move(-1)'):''}${i<s.chapters.length-1?ic('down','下移章节','CoursePlan.move(1)'):''}${s.chapters.length>1?ic('trash','删除章节',`CoursePlan.remove(${i})`):''}</div>`)}
-      ${c.points.map((p,j)=>pointView(p,i,j,true)).join('')||empty('为本章添加知识点和技能点')}
-      <div class="row wrap mt">${button('添加知识点',`pointForm(${i},-1)`,'plus','btn compact')}${button('添加技能点',`pointForm(${i},-2)`,'plus','btn compact')}
-      ${i+1<s.chapters.length?button('下一章',`focus(${i+1})`,'chev','text sm'):''}</div></section></div>
-      ${bar('back(1)','研习与定稿','finish()','chev','修改后自动保存')}`
+  const canEditPoint=i=>editor()&&current().step===2&&current().designMode&&!studio.running(current())&&
+    current().selected?.i===i&&current().chapters[i].lessons[current().selected.j]?.design
+  function remove(i,j,confirmed=false){
+    if(!canEditPoint(i))return
+    const c=current().chapters[i],p=c.points[j]
+    if(!p)return
+    if(c.lessons.some(l=>l.ids.length===1&&l.ids.includes(j)))return toast('请先给关联课节补充其他要点')
+    if(!confirmed)return modal('删除教学要点',`从本章所有关联课节中删除「${esc(p.name)}」？`,confirmBtn('确认删除',`CoursePlan.remove(${i},${j},true)`))
+    c.points.splice(j,1)
+    for(const l of c.lessons)l.ids=l.ids.filter(id=>id!==j).map(id=>id>j?id-1:id)
+    updateLessons(c);mark();closeModal();render()
   }
-  function focus(i){
-    if(!editor())return
-    current().focus=i;save();render()
-    $('.sy-outline').scrollIntoView({block:'start'})
-  }
-  function move(dir){
-    if(!editor())return
-    const s=current(),i=s.focus
-    if(!s.chapters[i+dir])return
-    s.chapters.splice(i+dir,0,...s.chapters.splice(i,1))
-    s.focus+=dir;mark();render()
-  }
-  function balance(){
-    if(!editor())return
-    const s=current()
-    engine.weigh(s.chapters)
-    if(!engine.allocate(s.chapters,engine.minutes(s.profile)))return toast('每章至少需要 1 分钟，请减少章节或增加总时长')
-    mark();render();toast('已按起点、难度和结课要求重新分配时长')
-  }
-  function chapterForm(i){
-    if(!editor())return
-    const s=current(),c=s.chapters[i]
-    modal(c?'编辑章节':'添加章节',input('syName','章节名称',c?.title)+input('syGoal','章节目标',c?.goal,2)+
-      `<label class="field" for="syMinutes">学习时长（分钟）</label><input type="number" min="1" max="9007199254740991" required id="syMinutes" value="${c?.mins??Math.max(1,engine.minutes(s.profile)-sum(s))}"><p class="note">调整后可在章节目录中重新分配总时长。</p>`,confirmBtn('保存章节',`CoursePlan.chapterSave(${i})`))
-  }
-  function chapterSave(i){
-    if(!editor())return
-    const s=current(),mins=+val('syMinutes')
-    if(!val('syName')||!val('syGoal'))return invalid(!val('syName')?'syName':'syGoal')
-    if(!Number.isSafeInteger(mins)||mins<1)return $('#syMinutes').reportValidity()
-    const c={title:val('syName'),goal:val('syGoal'),mins}
-    if(i<0)s.focus=s.chapters.push({...c,points:[],weight:4})-1
-    else Object.assign(s.chapters[i],c)
-    mark();closeModal();render()
-  }
-  function remove(i,j=-1,confirmed=false){
-    if(!editor())return
-    const s=current(),c=s.chapters[i]
-    if(j<0&&s.chapters.length===1)return
-    if(!confirmed)return modal('确认删除',`删除「${esc(j<0?c.title:c.points[j].name)}」${j<0?'及其所有要点':''}？`,confirmBtn('确认删除',`CoursePlan.remove(${i},${j},true)`))
-    if(j<0){s.chapters.splice(i,1);s.focus=Math.min(i,s.chapters.length-1)}
-    else c.points.splice(j,1)
-    mark();closeModal();render()
+  function updateLessons(c){
+    for(const l of c.lessons)if(l.design&&!l.edited)lessons.design(c,l,current().profile)
   }
   function pointForm(i,j){
-    if(!editor())return
+    if(!canEditPoint(i))return
     const p=current().chapters[i].points[j],kind=p?.kind||(j===-1?'知识':'技能')
     modal((p?'编辑':'添加')+kind+'点',input('syPoint',kind+'点名称',p?.name)+
       `<div class="sy-grid"><label class="field">学习难度<select id="syDifficulty">${options(engine.difficulties,p?.difficulty??1)}</select></label>
       <label class="field">结课掌握程度<select id="syTarget">${options(engine.targets[kind],p?.target??1)}</select></label></div>
-      <div class="between wrap"><label class="field" for="syTrend">新兴性判断</label>${button('按名称建议教法与练法',`suggest(${i},${j})`,'spark','text sm')}</div>
+      ${button('按名称建议教法与练法',`suggest(${i},${j})`,'spark','text sm')}`+
+      Object.entries(methods).map(([k,label])=>input('sy'+k,label,p?.[k],2)).join('')+
+      `<details class="oa-edit"><summary>教师研习建议</summary><label class="field" for="syTrend">是否涉及新兴技术</label>
       <select id="syTrend">${options(trends,p?.trend??2)}</select>`+
-      input('syReason','判断依据',p?.reason||'由研发团队结合行业实践核实。')+
-      Object.entries(methods).map(([k,label])=>input('sy'+k,label,p?.[k],2)).join('')+input('syprep','教师研习建议',p?.prep,2),
+      input('syReason','判断依据',p?.trend===1?p.reason:'根据实际授课经验决定是否需要预习或操练。')+
+      input('syprep','研习安排',p?.prep,2)+'</details>',
       confirmBtn('保存要点',`CoursePlan.pointSave(${i},${j})`),630)
   }
   function suggest(i,j){
-    if(!editor())return
+    if(!canEditPoint(i))return
     if(!val('syPoint'))return invalid('syPoint')
     const c=current().chapters[i],kind=c.points[j]?.kind||(j===-1?'知识':'技能')
     const p=engine.point(kind,val('syPoint'),c.goal,'本章案例',true,{difficulty:+val('syDifficulty'),target:+val('syTarget')})
@@ -482,12 +448,13 @@ const CoursePlan = (() => {
     for(const k of [...Object.keys(methods),'prep'])$('#sy'+k).value=p[k]
   }
   function pointSave(i,j){
-    if(!editor())return
+    if(!canEditPoint(i))return
     const points=current().chapters[i].points,old=points[j],kind=old?.kind||(j===-1?'知识':'技能')
     const p={kind,name:val('syPoint'),trend:+val('syTrend'),reason:val('syReason'),
       score:old?.score??1,difficulty:+val('syDifficulty'),target:+val('syTarget'),probe:old?.probe}
-    for(const id of ['syPoint','syReason',...Object.keys(methods).map(k=>'sy'+k)])if(!val(id))return invalid(id)
+    for(const id of ['syPoint',...Object.keys(methods).map(k=>'sy'+k)])if(!val(id))return invalid(id)
     for(const k of [...Object.keys(methods),'prep'])p[k]=val('sy'+k)
+    if(!p.reason)p.reason='请结合实际授课所用的技术版本判断。'
     if(!p.prep)p.prep=kind==='知识'?'核对定义并准备案例。':'完成一次独立演练。'
     p.readiness=old?.trend===p.trend&&old.name===p.name?old.readiness:p.trend===1?(kind==='知识'?1:2):0
     if(old?.name===p.name){
@@ -503,25 +470,27 @@ const CoursePlan = (() => {
         for(const k of Object.keys(methods))if(p[k]===old[k])p[k]=synced[k]
       }
     }
-    if(j<0)points.push(p);else points[j]=p
+    const c=current().chapters[i]
+    if(j<0)c.lessons[current().selected.j].ids.push(points.push(p)-1)
+    else points[j]=p
+    updateLessons(c)
     mark();closeModal();render()
   }
   function valid(s){
     if(sum(s)!==engine.minutes(s.profile)||!s.chapters.length){toast('请先核对总时长，或点击「重新分配」');return false}
-    const missing=s.chapters.findIndex(c=>!['知识','技能'].every(k=>c.points.some(p=>p.kind===k)))
-    if(missing>=0){focus(missing);toast('第 '+(missing+1)+' 章要同时包含知识点和技能点');return false}
+    if(s.chapters.some(c=>c.lessons)&&!lessons.valid(s)){toast('请完成所有课节设计并核对时长');return false}
     return true
   }
   function finish(){
-    if(!editor()||current().step!==2||!valid(current()))return
+    if(!editor()||current().step!==2||!current().designMode||!valid(current()))return
     current().step=3;mark();refresh()
   }
   function preparation(s,approved=false){
     const list=allPoints(s),fresh=list.filter(({p})=>p.trend===1)
     const rows=list.slice().sort((a,b)=>Number(b.p.trend===1)-Number(a.p.trend===1))
-    return `<section class="panel sy-box">${title('教师研习清单',`新兴知识 ${fresh.filter(x=>x.p.kind==='知识').length} 项 · 新兴技能 ${fresh.filter(x=>x.p.kind==='技能').length} 项 · 待核实 ${list.filter(x=>x.p.trend===2).length} 项`,pill('待研习 '+todo(s).length+' 项',todo(s).length?'orange':'green'))}
-      <p>${approved?'完成已计划的学习和操练，或根据已有经验调整判断，再进入教学设计。':'请按自己的熟悉程度调整。选为「需先学习」或「需先操练」的内容，可在审核通过后完成。'}</p>
-      ${rows.map(({p,i,j})=>`<div class="sy-prep"><div><div class="row wrap">${tag(p)} <b>${esc(p.name)}</b><small>第 ${i+1} 章</small></div><p>${esc(p.prep)}</p></div>
+    return `<section class="panel sy-box">${title('教师研习清单',`新兴知识 ${fresh.filter(x=>x.p.kind==='知识').length} 项 · 新兴技能 ${fresh.filter(x=>x.p.kind==='技能').length} 项`,pill('待研习 '+todo(s).length+' 项',todo(s).length?'orange':'green'))}
+      <p>${approved?'完成已计划的学习和操练，或根据已有经验调整判断，再进入教学设计。':'新兴标记提醒你关注可能变化的技术。请按自己的熟悉程度调整。选为「需先学习」或「需先操练」的内容，可在审核通过后完成。'}</p>
+      ${rows.map(({p,i,j})=>`<div class="sy-prep"><div><div class="row wrap">${tag(p)} <b>${esc(p.name)}</b><small>第 ${i+1} 章</small></div><p>${p.trend===1?esc(p.reason)+' ':''}${esc(p.prep)}</p></div>
       <select aria-label="${esc(p.name)}的研习判断" onchange="CoursePlan.prepare(${i},${j},+this.value)">${options(readiness,p.readiness)}</select></div>`).join('')}</section>`
   }
   function prepare(i,j,value){
@@ -529,13 +498,19 @@ const CoursePlan = (() => {
     current().confirmed=false;current().chapters[i].points[j].readiness=value;mark();render()
   }
 
+  function chapterPreview(c,i){
+    const t=`第 ${i+1} 章　${esc(c.title)} <small>${c.mins} 分钟${c.lessons?' · '+c.lessons.length+' 节':''}</small>`
+    const items=c.lessons?c.lessons.map((l,j)=>`<details><summary>${i+1}.${j+1}　${esc(l.title)} <small>${l.mins} 分钟</small></summary>
+      ${l.design?studio.blocks(l):'<p>尚未完成设计</p>'}</details>`).join(''):''
+    return `<details><summary>${t}</summary><p>${esc(c.goal)}</p>${items}${c.points.filter(p=>p.teach).map(p=>pointView(p)).join('')}</details>`
+  }
   function documentView(s){
     const f=s.profile
     return `<section class="panel sy-box sy-document">
       ${title(f.topic,f.goal,pill(s.chapters.length+' 章 · '+sum(s)+' 分钟','indigo'))}
       <p>${esc(f.audience)} · ${engine.ages[f.age]} · ${engine.levels[f.level]} · ${engine.experience[f.exp]}　${esc(f.detail)}</p>
       <details><summary>教学起点 · ${s.diagnosis.length} 项</summary>${s.diagnosis.map(d=>`<p>${pill(scores[d.score])} <b>${esc(d.name)}</b>　${d.target==null?esc(d.probe):source(d)+' · '+engine.requirement(d)}</p>`).join('')}</details>
-      ${s.chapters.map((c,i)=>`<details><summary>第 ${i+1} 章　${esc(c.title)} <small>${c.mins} 分钟 · ${c.points.length} 个要点</small></summary><p>${esc(c.goal)}</p>${c.points.map(p=>pointView(p)).join('')}</details>`).join('')}
+      ${s.chapters.map(chapterPreview).join('')}
       </section>`
   }
   function finalize(s){
@@ -626,12 +601,17 @@ const CoursePlan = (() => {
     const s=current(),p=pro()
     if(todo(s).length){$('.sy-prep').scrollIntoView({block:'center'});return toast('请先完成或调整教师研习清单')}
     const f=s.profile
-    const activities=s.chapters.map(c=>{
-      const parts=c.points.map(x=>({kind:2,name:x.kind+'点 · '+x.name,
-        body:(x.target==null?'':engine.requirement(x)+'\n')+Object.entries(methods).map(([k,label])=>label+'　'+x[k]).join('\n')}))
-      return {name:c.title,type:'实战演练',must:true,duration:c.mins,
-        task:[c.goal,...c.points.map(x=>x.name+'　'+x.teach+' '+x.train)].join('\n'),
-        sco:[{name:c.title+' · 教学实施建议',kind:7,parts}]}
+    const activities=s.chapters.flatMap((c,i)=>{
+      const list=lessons.ready(c)?c.lessons:[{title:c.title,mins:c.mins,ids:lessons.all(c)}]
+      return list.map((l,j)=>{
+        const title=l.design?(i+1)+'.'+(j+1)+' '+l.title:l.title
+        const points=lessons.points(c,l)
+        const parts=points.map(x=>({kind:2,name:x.kind+'点 · '+x.name,
+          body:(x.target==null?'':engine.requirement(x)+'\n')+Object.entries(methods).map(([k,label])=>label+'　'+x[k]).join('\n')}))
+        return {name:title,type:'实战演练',must:true,duration:l.mins,
+          task:l.design?[c.title,c.goal,lessons.text(l)].join('\n'):[c.goal,...points.map(x=>x.name+'　'+x.teach+' '+x.train)].join('\n'),
+          sco:[{name:title+' · 教学实施建议',kind:7,parts}]}
+      })
     })
     p.gs=[{title:p.name,days:Math.ceil(sum(s)/360),desc:f.goal,goal:s.chapters.map(c=>c.goal),list:[{title:p.name,id:0,g:0,j:0}]}]
     p.units=[{title:p.name,desc:f.goal,pts:allPoints(s).map(({p})=>p.name),activities}]
@@ -640,6 +620,6 @@ const CoursePlan = (() => {
     note('已按通过的大纲生成 '+activities.length+' 项课堂活动')
     openProject(p.id,0,1)
   }
-  return {start,open,pending,statusLabel,screen,capture,sources,reply,later,undoReply,reparse,diagnose,guide,explain,adjust,resetPlan,survey,back,generate,focus,move,balance,chapterForm,chapterSave,
+  return {start,open,pending,statusLabel,screen,capture,sources,reply,later,undoReply,reparse,diagnose,guide,explain,adjust,resetPlan,survey,back,generate,...studio,
     pointForm,pointSave,suggest,remove,finish,prepare,preview,message,confirmTeam,submit,history,swap,decide,produce}
 })()
