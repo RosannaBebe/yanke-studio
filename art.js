@@ -72,7 +72,7 @@ return `<svg class="tiny-folder" width="45" height="42" viewBox="0 0 48 44" fill
 const modeInfo=[
  ['课程大纲','按学情与课时拆解知识和技能','#71d9ff','#1366f2'],
  ['教学设计','编排教学步骤和课堂活动','#d5a6ff','#7738e6'],
- ['教学材料生产','制作课件、讲义和练习','#62e8d0','#009d97']
+ ['教学材料','按大纲制作首课课件、讲义和作业','#62e8d0','#009d97']
 ]
 const modeArt=i=>{
  const [,,a,b]=modeInfo[i]
