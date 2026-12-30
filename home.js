@@ -200,7 +200,7 @@ const StudioHome = (() => {
         <button onclick="StudioHome.example(0)">课程大纲</button>
         <button onclick="StudioHome.example(2)">首课材料包</button>
       </div>
-      ${SlideStudio.recents()}
+      ${IntroStudio.recents()}${SlideStudio.recents()}
       ${recent.length?`<section class="home-recent"><div class="between"><h2>${I('clock',20)}最近编辑的课程</h2>
         <button onclick="StudioHome.allCourses()">全部课程${I('chev',16)}</button></div>
         ${recent.map(courseRow).join('')}</section>`:''}
@@ -411,6 +411,7 @@ const StudioHome = (() => {
     })
     if(!s.text&&(!docs.length||s.history.length)){$('#request').focus();return}
     const msg=message(),task=QuickPlan.infer(msg,docs)
+    if(task.route==='intro')return IntroStudio.start(task,docs,s.sources)
     if(task.question)return followUp(task)
     if(s.history.length)revise()
     if(task.route==='quick'&&task.kinds.includes('ppt'))return SlideStudio.start(task,docs,s.sources)
@@ -443,6 +444,6 @@ const StudioHome = (() => {
     clear()
     start(target===9?1:0,way,ask,{homeTarget:target,target,evidence})
   }
-  return {active,initCourses,edited,clear,header,render:renderHome,tryPhrase,nextPhrase,revise,toggle,allCourses,searchUnits,openPart,
+  return {active,initCourses,edited,clear,recents,header,render:renderHome,tryPhrase,nextPhrase,revise,toggle,allCourses,searchUnits,openPart,
     write,upload,remove,pickResource,closeResources,findResource,useResource,useOutline,example,fillExample,send,begin}
 })()

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
-const source=['plan','lesson','quick'].map(file=>readFileSync(new URL('../materials/'+file+'.js',import.meta.url),'utf8')).join('\n')
-const {examples,infer,build}=runInNewContext(source+'\n;QuickPlan')
+const source=['plan','lesson','quick','intro-plan'].map(file=>readFileSync(new URL('../materials/'+file+'.js',import.meta.url),'utf8')).join('\n')
+const [{examples,infer,build},guide]=runInNewContext(source+'\n;[QuickPlan,IntroPlan]')
 const one=(text,key,docs=[])=>{
   const task=infer(text,docs)
-  assert.equal(task.route,'quick',text)
+  assert.equal(task.route,key==='intro'?'intro':'quick',text)
   assert.ok(!task.question,task.question)
-  const pack=build(task,docs)
+  const pack=task.route==='intro'?guide.pack(guide.init(task,docs)):build(task,docs)
   assert.equal(pack.files.length,1,text)
   assert.equal(pack.files[0].key,key,text)
   return pack.files[0].blocks
@@ -26,17 +26,36 @@ for(let count=1;count<=12;count++){
     assert.ok(slides.every(([title,body,phase])=>title&&body&&phase))
   }
 }
-for(const phrase of ['来一份讲义','做一个PPT','帮我做一节5分钟的先导课','Python 变量','做18页RAG课件'])assert.ok(infer(phrase).question,phrase)
+for(const phrase of ['来一份讲义','做一个PPT','Python 变量','做18页RAG课件'])assert.ok(infer(phrase).question,phrase)
 assert.equal(one('做18页RAG课件，先做8页','ppt').length,8)
 assert.equal(infer('给我做一个ppt，Python 列表').topic,'Python 列表')
 assert.equal(infer('RAG，写成一份讲义').topic,'RAG')
 assert.equal(infer('不用大纲，单独做个课件').question.includes('主题'),true)
 assert.equal(infer('AI 智能体的 PPT 和讲义').kinds.join(','),'ppt,handout')
+for(const raw of ['我要制作一个课程的导学课','我要给这门课做个导学课','帮我做一节5分钟的先导课','课程导学','我要做导学课，面向零基础大学生']){
+  const task=infer(raw)
+  assert.equal(task.route,'intro',raw)
+  assert.equal(task.question,undefined)
+  const guideDraft=guide.init(task,[])
+  assert.equal(guideDraft.name,'')
+  assert.equal(guideDraft.request,raw)
+  assert.equal(guideDraft.script.length,0)
+}
+const outline=[{name:'课程大纲.txt',body:'课程名称：数据处理\n第一节 读取表格\n第二节 过滤重复行\n第三节 导出结果'}]
+const guideDraft=guide.init(infer('按照这份大纲做导学课',outline),outline)
+assert.equal(guideDraft.name,'数据处理')
+assert.match(guideDraft.script[2],/读取表格.*过滤重复行.*导出结果/)
+assert.equal(guide.time(300,4),'4:30 – 5:00')
+assert.equal(guide.init(infer('给《Python 入门》制作一节8分钟的导学课，面向大一学生'),[]).audience,'大一学生')
+assert.equal(infer('第一节 导学课\n第二节 索引构建').route,'kit')
+assert.equal(infer('给我出一门系列课，包括导学课和正课').route,'outline')
+assert.equal(infer('先导课，时长改成三分钟').seconds,180)
 for(const term of ['先导课','导学课','课程导学']){
   const intro=one('给新生做一节八分钟的 RAG '+term,'intro')
   assert.match(intro[0][0],/^0:00/)
   assert.match(intro.at(-1)[0],/8:00/)
-  assert.match(intro[1][1],/引用证据/)
+  assert.match(intro[1][1],/有出处的回答/)
+  assert.match(intro[3][1],/签收后 7 天/)
 }
 assert.match(one('一分钟的 Python 变量视频脚本','script').at(-1)[0],/1:00/)
 assert.match(one('出一道 Python 循环的上机练习','exercise')[1][1],/运行/)

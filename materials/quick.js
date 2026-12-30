@@ -42,16 +42,41 @@ const QuickPlan=(()=>{
     const heading=source?.body&&MaterialPlan.parse(source.body).lessons[0]?.title
     return heading||source?.name.replace(/\.[a-z0-9]+$/i,'')||''
   }
+  // A course introduction is a task even when the teacher hasn't named a course yet.
+  function introName(text){
+    const explicit=text.match(/[《「“]([^》」”\n]+)[》」”]/)?.[1]||
+      text.match(/(?:课程名称|课程名|课名|课程主题|主题|课程)(?:叫做?|是|为|改为|[：:])\s*([^，。！？,；;\n]+)/)?.[1]
+    if(explicit&&!introRE.test(explicit))return explicit.trim()
+    if(/第[一二三四五六七八九十\d]+[章节讲]/.test(text))return ''
+    const clean=text
+      .replace(/(?:学习目标|教学目标|学完后?|目标|希望学生|希望学员)[^，。！？；\n]*/g,'')
+      .replace(/(?:面向|给|针对|适合|为)(?:[^，。；\n]{0,18}?(?:大学生|中学生|高中生|新生|学生|学员|新人|小白|初学者|同学|职场人|开发者|工程师|老师|入门者|零基础(?:人群|大学生|学员|学生|同学|小白|新生)?))(?:看|听)?的?/g,'')
+      .replace(/(?:帮我|我要|请|我想|需要)?(?:做|制作|设计|准备|生成|写)(?:成|一下|个)?(?:一[堂节个门份段次期])?/g,'')
+      .replace(/(?:我|咱们)?(?:已有|现有|原来|刚才|之前|当前|上面|最近|这个|这门|一门|某个|某门|这份|一个|我的|我们)?(?:课程|课)(?=的?(?:导学课|先导课|导入课|课程导学))/g,'')
+      .replace(/(?:第[一二三四五六七八九十\d]+[门个]|课程时长|要求|时长|控制在|改为|改成|调整为|换成|就做|想做|左右|大约|大概|这是|的课$)/g,'')
+    const name=subject(clean,[]).replace(/\s*(?:这门课|这门课程|课程)$/,'').trim()
+    const specific=name.replace(/现有|已有|现在|之前|刚才|上面|最近|当前|课程?|参考|资料|基于|自己|零基础|新人|大学生|小白|新生|导学|独立|需要|样例|时间|分钟|[这那一个某门节整堂些份本原此新的成来好先为我要\s]/g,'')
+    return !specific||/^[一二三四五六七八九十\d]+$/.test(name)?'':limit(name,90)
+  }
+  function secondsFor(raw){
+    let seconds
+    for(const [,n,unit] of raw.matchAll(amount)){
+      if(unit==='页'||unit==='张')continue
+      seconds=number(n)*(unit==='小时'?3600:unit.startsWith('秒')?1:60)+(unit==='分半'?30:0)
+    }
+    return seconds>=5&&seconds<=86400?seconds:undefined
+  }
   function infer(text,docs=[]){
     const raw=text.trim()
     const line=raw.replace(/不想要/g,'不要').replace(exclude,'').replace(/(\S)(?:改成|换成|改为)/g,'$1，改为')
     // Ignore material names inside a pasted syllabus unless the teacher specifies an output.
     const chapters=line.split(/\n/).filter(x=>/^\s*第[一二三四五六七八九十\d]+[讲课节章]/.test(x))
-    if(chapters.length>1&&!/(?:帮我|只要|单独|根据|请).{0,32}(?:课件|导学课|先导课|讲义|ppt)/i.test(line))return {route:'kit'}
+    const requestLine=chapters.length?line.split('\n').filter(x=>!chapters.includes(x)).join('\n'):line
+    if(chapters.length>1&&!introRE.test(requestLine)&&!/(?:帮我|只要|单独|根据|请).{0,32}(?:课件|导学课|先导课|讲义|ppt)/i.test(line))return {route:'kit'}
     const intent=line.replace(/(?:根据|参考|基于|按照|把|将|从|用|给)(?:已有的?|这[份个张页]|上传的?|我的|现有的?|\s)*(?:pptx?|课件|讲义|作业|练习|试卷)(?=.{0,24}(?:生成|做|写|出|转|改|整理|画|配|设计|制作|提炼))/gi,'')
     const last=intent.match(/(?:只要|只需|只做|仅需|单独(?:生成|做|写)?|改为|换成)([^。！？\n]+)/)?.[1]
     const ask=last||intent
-    const intro=introRE.test(ask)
+    const intro=introRE.test(requestLine)&&(introRE.test(ask)||introRE.test(intent)&&!!secondsFor(ask))&&!/(?:包括|包含|含有|涵盖|其中有|其中包括)[^。！？]{0,12}(?:先导课|导学课)/.test(ask)
     const targets=Object.keys(outputs).filter(k=>outputs[k].test(ask))
     const outline=/(?:[生制]成|写|做|列|规划|拟|设计|出|要|制定|优化|编写|给|分解|拆)[^，。\n]{0,32}(?:大纲|课程目录)|(?:大纲|课程目录)(?:$|[，。！：]|怎么写)/.test(line)
     const fromPlan=/(?:已有|这份|我的|沿用|按|根据|上传|基于|参考|照着|原|用).{0,12}(?:大纲|目录)|第[一二三四五六七八九十\d]+[章讲课节]/.test(line)
@@ -76,15 +101,14 @@ const QuickPlan=(()=>{
       const explicit=ask.match(/(?:做|生成|来|写|画|出|编写|配|设计|转成|用|整理成|只要|制作|改成|做成)\s*(?:一[份段个道节套]|[\d一二三四五六七八九十]+\s*[页张])?\s*(pptx?|课件|讲义|视频脚本|示例代码|练习|实操题|作业|图解|试卷)/i)
       if(targets.length>1&&explicit&&!/(和|与|及|、|还有|以及|再|[+＋]|各一)/.test(ask))kinds=targets.filter(k=>outputs[k].test(explicit[1]))
       if(intro&&!kinds.length)kinds=['intro']
-      const topic=limit(subject(line,docs),100)
-      const request={route:'quick',kinds,intro,topic,text:raw,pages:0,seconds:intro?300:60}
+      const topic=intro?introName(line):limit(subject(line,docs),100)
+      const request={route:'quick',kinds,intro,topic,text:raw,pages:0,seconds:secondsFor(intro?requestLine:raw)||(intro?300:60)}
       for(const [,n,unit] of raw.matchAll(amount)){
         if(unit==='页'||unit==='张')request.pages=number(n)||-1
-        else request.seconds=number(n)*(unit==='小时'?3600:unit.startsWith('秒')?1:60)+(unit==='分半'?30:0)
       }
-      if(!topic)return {...request,question:(intro?'这节导学课':'这份'+(kinds[0]==='ppt'?'课件':labels[kinds[0]]))+'想讲什么主题？说一个知识点就好。'}
+      if(intro&&(!topic||kinds.length===1&&['intro','handout','script'].includes(kinds[0])))return {...request,route:'intro'}
+      if(!topic)return {...request,question:'这份'+(kinds[0]==='ppt'?'课件':labels[kinds[0]])+'想讲什么主题？说一个知识点就好。'}
       if(kinds.includes('ppt')&&(request.pages>12||request.pages<0))return {...request,unit:'页',question:'单次可以做 1 到 12 页。先做几页？'}
-      if(!Number.isFinite(request.seconds)||request.seconds<5||request.seconds>86400)request.seconds=intro?300:60
       return request
     }
     if(outline||/一门|课程规划|课程主题|小时|课时|周的课程/.test(line))return {route:'outline'}
@@ -93,7 +117,7 @@ const QuickPlan=(()=>{
   }
 
   const summary=r=>r.question?'':r.route==='quick'?'将生成 '+(r.intro&&r.kinds[0]!=='intro'?'导学课的':'')+r.kinds.map(k=>(k==='ppt'&&r.pages?r.pages+' 页 ':'')+labels[k]).join('和'):
-    ({outline:'先确认学员起点和目标，再生成课程大纲',design:'将设计一节课的教学活动',kit:'将先核对大纲，再准备首课材料'})[r.route]||''
+    ({intro:'交给课程制作 Agent，开始制作导学课',outline:'先确认学员起点和目标，再生成课程大纲',design:'将设计一节课的教学活动',kit:'将先核对大纲，再准备首课材料'})[r.route]||''
   const limit=(s,n)=>MaterialPlan.clip(s,n)
   const pythonList={
     case:'名单上第一个人是小林，为什么读第 1 项却得到小周？',
@@ -217,7 +241,7 @@ const QuickPlan=(()=>{
     })
     return {name,sample:l,framework:l.framework,unmatched:docs.length>0&&!refs.length,objective:l.concept,duration:r.intro||r.kinds.includes('script')?(r.seconds%60?r.seconds+' 秒':r.seconds/60+' 分钟'):'',caption:r.intro?'课程导学':'课堂演示',files,refs}
   }
-  return {examples,infer,summary,build,labels}
+  return {examples,infer,summary,build,labels,introName,secondsFor}
 })()
 
 const QuickDraft=(()=>{

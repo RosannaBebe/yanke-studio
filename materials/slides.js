@@ -52,6 +52,29 @@ const SlideStudio=(()=>{
     persist()
     enter(true)
   }
+  function fromIntro(info,script){
+    if(!IntroStudio.active())return deny()
+    const task={text:info.request,topic:info.name,seconds:info.seconds,intro:true,kinds:['ppt'],pages:info.pages>0&&info.pages<=12?info.pages:5}
+    const pack=QuickPlan.build(task,[]),file=pack.files[0]
+    const parts=script.files[0].blocks
+    // Keep the teacher's edits even when several sections share a single slide.
+    const sections=parts.map(([h,b,phase])=>[h.split('　').at(-1),b,phase])
+    if(task.pages<=sections.length){
+      file.blocks=Array.from({length:task.pages},(_,i)=>{
+        const group=sections.slice(Math.floor(i*sections.length/task.pages),Math.floor((i+1)*sections.length/task.pages))
+        return [task.pages===1?info.name:group[0][0],group.map(s=>s[1]).join('\n'),'导学']
+      })
+    }else{
+      let i=0
+      file.blocks=file.blocks.map(b=>/^\d+:\d+/.test(b[0])?sections[i++]:b)
+    }
+    pack.framework=false
+    SlideLayout.prepare(file,pack.sample)
+    draft={id:newId(),actor:accountId,role:activeRoleId,pack,index:0,request:'把《'+info.name+'》导学课做成课件',
+      sources:copy(info.sources),log:[]}
+    draft.firstReply=introduction()
+    persist();enter(true)
+  }
   function open(id,push=true){
     const found=read(id)
     if(!found)return false
@@ -74,7 +97,6 @@ const SlideStudio=(()=>{
     if(page===14)go(0)
     return false
   }
-  window.addEventListener('popstate',route)
   function leave(){
     presenting=false
     $('#dsShow')?.remove()
@@ -351,6 +373,6 @@ const SlideStudio=(()=>{
       select(draft.index+(['ArrowLeft','PageUp'].includes(e.key)?-1:1))
     }
   })
-  return {start,open,route,home,leave,allowed,recents,header,screen,select,edit,finishEdit,historyStep,move,drop,insert,theme,
+  return {start,fromIntro,open,route,home,leave,allowed,recents,header,screen,select,edit,finishEdit,historyStep,move,drop,insert,theme,
     write,ask,play,stop,extra,download,store}
 })()

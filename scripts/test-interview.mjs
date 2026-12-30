@@ -18,7 +18,7 @@ const existing='我已经有大纲了，帮我做一门 JavaWeb 课程'
 assert.equal(quick.infer(existing).route,'kit')
 assert.equal(plan.next(plan.init(existing,[])),'outline')
 assert.equal(quick.infer(course+'，只要一份 PPT').route,'quick')
-assert.equal(quick.infer('一门课的导学课').route,'quick')
+assert.equal(quick.infer('一门课的导学课').route,'intro')
 assert.equal(quick.infer('为这门课程设计一节课的教学活动').route,'design')
 
 const fresh=text=>({profile:engine.parse(text)})
