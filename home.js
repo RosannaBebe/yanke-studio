@@ -1,9 +1,9 @@
 // Research home. Course identity is (project id, unit index), independent of its current title or status.
 const StudioHome = (() => {
   const active = () => page === 0 && can(0,'agent') && canDevelop()
-  const choices = ['技术研习提效','教学设计提效','教学材料生产提效']
-  const prompts = ['说说你想掌握的技术，或上传一份课程大纲…','告诉我学员基础、课时和教学目标，或上传一份课程大纲…','上传教案，告诉我需要哪些教学材料…']
-  const examples = ['我会 Python，没做过 RAG。大纲里的向量检索该怎么验证？','帮我为零基础学员设计一节 45 分钟的 RAG 检索实操课。','把 RAG 检索实战教案做成课件，配一道课堂练习。']
+  const choices = ['生成课程大纲','教学设计提效','教学材料生产提效']
+  const prompts = ['输入课程主题，例如「面向大学生的 RAG 企业知识库实战，6 小时」…','告诉我学员基础、课时和教学目标，或上传一份课程大纲…','上传教案，告诉我需要哪些教学材料…']
+  const examples = ['面向有 Python 基础的大学生，设计一门 6 小时的《RAG 企业知识库实战》课程。','帮我为零基础学员设计一节 45 分钟的 RAG 检索实操课。','把 RAG 检索实战教案做成课件，配一道课堂练习。']
   let session
   function clear(){ session=null }
   function initCourses(){
@@ -89,11 +89,11 @@ const StudioHome = (() => {
     $('#request').placeholder=prompts[mode]
     $('#exampleName').textContent=exampleName()
   }
-  function exampleName(){return '查看'+modeInfo[session.mode][0]+'成果示例'}
+  function exampleName(){return session.mode===0?'查看课程大纲示例':'查看'+modeInfo[session.mode][0]+'成果示例'}
   function renderHome(){
     const recent=recents(), first=!recent.length
     if(!session||session.actor!==accountId||session.role!==activeRoleId){
-      session={actor:accountId,role:activeRoleId,mode:first?0:2,text:'',sources:[]}
+      session={actor:accountId,role:activeRoleId,mode:0,text:'',sources:[]}
     }
     session.sources=session.sources.filter(s=>!s.id||assetList().some(a=>a.id===s.id))
     return `<section class="home-launch ${first?'first-visit':''}">
@@ -119,7 +119,7 @@ const StudioHome = (() => {
   }
   function courseRow({id,i,at},color){
     const u=state.projs[id].units[i],name=esc(u.title)
-    const links=[['list','课程大纲'],['ppt','课件'],['book','讲义'],['media','视频'],['quiz','作业']]
+    const links=CoursePlan.pending(state.projs[id])?btn(CoursePlan.statusLabel(state.projs[id]),`openProject(${id})`,"list",""):[['list','课程大纲'],['ppt','课件'],['book','讲义'],['media','视频'],['quiz','作业']]
       .map(([icon,label],k)=>(k===0?can('outline'):can('docs'))?btn(label,`StudioHome.openPart(${id},${i},${k})`,icon,''):'').join('')
     return `<div class="home-folder">
       <div class="home-row"><button class="home-open" onclick="openProject(${id},${i})">${folderArt(color)}<span>${name}</span></button>
@@ -204,10 +204,12 @@ const StudioHome = (() => {
   function example(){
     const m=session.mode
     const content=[
-      `<h3>检索验证记录</h3><p>固定问题和知识库，只改变返回的段落数。已知答案在段落 C。</p>
-        <div class="trial"><b>Top K = 1</b><span>段落 A</span>${pill('未命中','orange')}</div>
-        <div class="trial"><b>Top K = 3</b><span>段落 A、B、C</span>${pill('命中答案','green')}</div>
-        <div class="notice mt">只取第一段时，模型看不到正确证据。先检查召回结果，再判断是否需要调整生成提示。</div>`,
+      `<h3>RAG 企业知识库实战 · 大纲节选</h3><p>大学生，具备 Python 基础。通过前测发现，学员需要练习从文档中定位证据。</p>
+        <div class="trial"><b>第 1 章　认识检索</b><span>从原文中定位证据</span></div>
+        <div class="trial"><b>第 2 章　文档入库</b><span>完成文档切片与索引</span></div>
+        <div class="trial"><b>第 3 章　召回验证</b><span>比较 Top 1 和 Top 3 的命中情况</span></div>
+        <div class="trial"><b>第 4 章　生成答案</b><span>搭建带来源的问答链</span>${pill('新兴技能','purple')}</div>
+        <div class="notice mt">第 4 章先演示答案和证据的对应关系，再让学员测试资料不足时如何拒答。教师先用两组问题完成操练，准备录屏和验收表。</div>`,
       `<div class="between mb"><h3>RAG 检索实战</h3><span>45 分钟</span></div>${[
         ['5','问题导入','展示一次失败的检索，请学员推测原因。'],
         ['10','教师演示','演示如何将检索结果与原文逐段对照。'],
@@ -219,7 +221,7 @@ const StudioHome = (() => {
       ].map(([a,b],i)=>`<div><small>0${i+1}　${a}</small><b>${b}</b></div>`).join('')}</div><p><b>随堂题</b>　只有第 3 个段落包含答案，应该如何调整 Top K？</p>
       <details class="answer"><summary>查看参考答案</summary>先将 Top K 调到 3，核实召回片段包含答案，再对比生成结果。</details>`
     ]
-    modal(modeInfo[m][0]+'成果示例',`<div class="home-question">${examples[m]}</div><div class="home-result">${content[m]}</div>`,btn('关闭','closeModal()')+btn('使用示例','StudioHome.fillExample()','pen','primary'),680)
+    modal(m===0?'课程大纲示例':modeInfo[m][0]+'成果示例',`<div class="home-question">${examples[m]}</div><div class="home-result">${content[m]}</div>`,btn('关闭','closeModal()')+btn('使用示例','StudioHome.fillExample()','pen','primary'),680)
   }
   function fillExample(){
     closeModal()
@@ -230,7 +232,7 @@ const StudioHome = (() => {
   function send(){
     if(!active())return deny()
     const msg=val('request')
-    if(!msg){toast('请先描述想完成的任务');$('#request').focus();return}
+    if(!msg){toast(session.mode===0?'请先输入课程主题':'请先描述想完成的任务');$('#request').focus();return}
     const s=session, m=s.mode
     const evidence=s.sources.map(src=>{
       const a=src.id&&state.lib.find(x=>x.id===src.id&&permittedAsset(x))
@@ -238,13 +240,17 @@ const StudioHome = (() => {
       const content=a?[a.body,...(a.parts||[]).map(t=>t.name+' '+(t.body||''))].filter(Boolean).join('\n'):src.body
       return '《'+src.name+'》'+(src.pdf?'（仅文件名）':'\n'+content.slice(0,12000))
     }).filter(Boolean).join('\n\n')
+    if(m===0){
+      if(CoursePlan.start(msg,evidence))clear()
+      return
+    }
     const src=msg+'\n'+evidence
     const target=/LangGraph|多\s*Agent/i.test(src)?10:/RAG|检索|向量|知识库/i.test(src)?9:/Python|字典|函数/i.test(src)?4:0
     const topic=outline.flatMap(g=>g.list)[target].title
     const mins=Math.min(240,Math.max(5,Number(msg.match(/(\d+)\s*分钟/)?.[1])||45))
     const times=[.12,.34,.78,1].map(x=>Math.round(mins*x))
     const result=[
-      `验证目标：${topic}\n1. 找到大纲中涉及的知识点，标记尚未掌握的概念。\n2. ${target===9?'用固定问题分别取前 1 和前 3 条召回结果，记录正确证据的位置。':target===10?'搭建一个包含检索与核验两个节点的最小状态图，逐步打印状态变化。':'准备一组示例输入，运行最小示例，再改变单个参数做对照。'}\n3. 提交操作步骤、预期结果和实际输出，解释差异。`,
+      null,
       ['问题导入：展示一个失败的案例，收集学员的猜测。','教师演示：逐步演示'+topic+'，标注每一步的输入与输出。','学员实操：更换一组输入，自行复现并保留两组结果。','课堂检验：请学员解释差异，并提出一项改进。'].map((v,i)=>(times[i]-(times[i-1]||0))+' 分钟　'+v).join('\n'),
       `课件：用一个${topic}案例引入，再展示操作步骤和结果对照。\n讲义：列出环境要求、操作要点和常见错误。\n课堂练习：${target===9?'当目标段落排在第 3 位时，如何调整检索参数并验证结果？':'改变一个输入，记录两次输出并解释原因。'}`
     ][m]

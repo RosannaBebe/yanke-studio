@@ -118,7 +118,7 @@ function scopeAllows(k,x){
   if(s.mode==='team')return x.owner===accountId||!!currentTeam()&&staff[x.owner]?.[1]===currentTeam()
   return s.ids.includes(x.id)
 }
-const canAccessProject=p=>scopeAllows(1,p)&&(role!==2||!!p.hist.length)
+const canAccessProject=p=>scopeAllows(1,p)&&(role!==2||!!p.hist.length)&&(!CoursePlan.pending(p)||can('outline'))
 const permittedProjects=()=>state.projs.filter(canAccessProject)
 const resourcePage=x=>x.kind===6?8:x.kind===0?2:x.kind===1?3:4
 const permittedAsset=x=>x&&scopeAllows(resourcePage(x),x)
@@ -139,7 +139,8 @@ function includeCreated(k,id){
 }
 function deny(){toast('当前角色无此权限，或内容不在授权范围内')}
 function permittedRoute(n){
-  if(n===6)return canAccessProject(pro())&&mayOpenProject()
+  if(n===12)return canAccessProject(pro())&&can('outline')&&!!pro()?.syllabus
+  if(n===6)return canAccessProject(pro())&&mayOpenProject()&&!CoursePlan.pending(pro())
   if(n===7)return canDevelop()
   return menuOrder.includes(n)&&can(n)
 }
