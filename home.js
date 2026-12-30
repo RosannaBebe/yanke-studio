@@ -85,7 +85,7 @@ const StudioHome = (() => {
   function hint(){
     const s=session
     if(s.text.trim()||s.sources.length||s.history.length){
-      const task=QuickPlan.infer(message(),s.sources.map(({name})=>({name})))
+      const task=QuickPlan.infer(message(),s.sources)
       const suggestion=QuickPlan.summary(task)||(s.question?'补充一句就可以继续':'告诉我想做成什么，我会按需准备。')
       const see={outline:0,design:1,kit:2}[task.route]
       return `<span class="home-route">${I('spark',18)}${esc(suggestion)}</span>${see!=null?btn('查看示例',`StudioHome.example(${see})`,'eye','home-swap'):''}`
@@ -137,7 +137,7 @@ const StudioHome = (() => {
     session.sources=session.sources.filter(s=>s.plan?can('outline')&&canAccessProject(state.projs[s.project]):!s.id||assetList().some(a=>a.id===s.id))
     return `<section class="home-launch ${first?'first-visit':''}">
       <h1 class="home-greeting"><span>${esc(actorName()[0])}老师好，</span>今天想教什么？</h1>
-      <p class="home-caption">一句话就能做课件、写讲义，或准备导学课。</p>
+      <p class="home-caption">从一个主题规划整门课，也可以只做一份课件或讲义。</p>
       <div class="home-composer">
         ${session.question?`<div class="home-clarify"><div><span>${esc(session.history.join('，'))}</span>${btn('修改原话','StudioHome.revise()','','text')}</div><b>${I('spark')}${esc(session.question)}</b></div>`:''}
         <div id="sourceList">${chips()}</div>

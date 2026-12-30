@@ -26,9 +26,10 @@ const CoursePlan = (() => {
   function start(request,evidence){
     if(!canDevelop()||!can('outline','edit')||!can(0,'agent')){deny();return false}
     const f=engine.parse(request)
-    const p={id:state.projs.length,owner:accountId,name:f.topic,ver:10,gs:[],last:0,units:[{title:f.topic,desc:'课程大纲草稿',pts:[]}],
-      status:'研发中',audience:f.audience,goal:'',hist:[],issues:[],log:[],teaching:{},fb:[],users:0,classes:0,rate:null,teachers:0,
-      syllabus:{phase:'draft',step:0,request,evidence:evidence.slice(0,24000),profile:f,diagnosis:[],chapters:[],rounds:[],focus:0}}
+    const name=f.topic||'未命名课程'
+    const p={id:state.projs.length,owner:accountId,name,ver:10,gs:[],last:0,units:[{title:name,desc:'课程大纲草稿',pts:[]}],
+      status:'研发中',audience:f.audience,goal:f.goal,hist:[],issues:[],log:[],teaching:{},fb:[],users:0,classes:0,rate:null,teachers:0,
+      syllabus:{phase:'draft',step:0,request,evidence:evidence.slice(0,24000),profile:f,turns:[],diagnosis:[],chapters:[],rounds:[],focus:0}}
     state.projs.push(p)
     includeCreated(1,p.id)
     StudioHome.edited(p,0)
@@ -54,43 +55,165 @@ const CoursePlan = (() => {
       ${s.phase==='returned'&&can('review')?`<div class="sy-alert"><b>第 ${s.rounds.length} 轮退回意见</b>　${esc(s.rounds.at(-1).comment)} ${button('查看送审稿',`history(${s.rounds.length-1})`,'','text')}</div>`:''}
       ${[profile,diagnosis,outline,finalize,review][n](s)}</div>`
   }
+  const interview=OutlineInterview
   function profile(s){
     const f=s.profile
-    const field=(key,label,placeholder,wide=false)=>`<label class="${wide?'sy-full':''}">${label}<input name="${key}" value="${esc(f[key])}" placeholder="${placeholder}" maxlength="${key==='topic'?120:320}" ${key==='detail'?'':'required'}></label>`
-    const pick=(key,label,list)=>`<label>${label}<select name="${key}">${options(list,f[key])}</select></label>`
-    return `<div class="sy-columns"><section class="panel sy-box">
-      ${title('这门课要教给谁？','确认课程主题和学员起点，星知将据此建议前测任务。')}
-      <form id="syProfile" class="sy-grid" oninput="CoursePlan.capture()" onsubmit="event.preventDefault();CoursePlan.diagnose()">
-      ${field('topic','课程主题','例如，企业知识库 RAG 实战',true)}
-      ${field('goal','完成课程后，学员能做什么？','例如，独立搭建一个能引用原文的问答系统',true)}
-      ${field('audience','学员群体','例如，计算机专业大二学生')}
-      ${pick('age','年龄段',engine.ages)}
-      ${pick('level','相关知识基础',engine.levels)}
-      ${pick('exp','相关实践经历',engine.experience)}
-      ${field('detail','已有知识和经验（选填）','例如，学过 Python，写过爬虫，还没接触向量检索',true)}
-      <div class="sy-full">总学习时长<div class="row"><input aria-label="总学习时长" type="number" step="any" min="0.01" name="duration" value="${esc(f.duration)}" required>
-      <select aria-label="时长单位" name="unit">${[[60,'小时'],[1,'分钟'],[45,'课时（45 分钟）'],[360,'天（6 小时）']].map(([v,t])=>`<option value="${v}" ${+f.unit===v?'selected':''}>${t}</option>`).join('')}</select></div></div>
-      </form></section>
-      <div class="sy-side">
-      <section class="panel sy-box"><h3>${I('message',18)} 最初的需求</h3><p class="sy-request">${esc(s.request)}</p>
-      ${s.evidence?`<details><summary>查看参考资料</summary><p class="sy-request">${esc(s.evidence)}</p></details>`:''}
+    const field=(key,label,placeholder,wide=false,area=false)=>`<label data-field="${key}" class="${wide?'sy-full':''}"><span>${label}</span>${area?
+      `<textarea name="${key}" rows="2" maxlength="800" placeholder="${placeholder}">${esc(f[key])}</textarea>`:
+      `<input name="${key}" value="${esc(f[key])}" placeholder="${placeholder}" maxlength="${key==='topic'?120:key==='detail'?800:320}">`}</label>`
+    const pick=(key,label,list)=>`<label data-field="${key}"><span>${label}</span><select name="${key}"><option value="">待补充</option>${options(list,f[key]===''?-1:f[key])}</select></label>`
+    queueMicrotask(()=>{if($('#syProfile'))syncProfile()})
+    return `<div class="sy-intake">
+      <section class="panel sy-info">
+        <div class="between"><h2>课程信息</h2><span id="syCount"></span></div>
+        <p>根据对话自动填写，你也可以直接修改。 ${!s.turns&&!s.assessed?button('重新识别原需求','reparse()','','text sm sy-reparse'):''}</p>
+        <form id="syProfile" class="sy-grid" oninput="CoursePlan.capture(event)" onsubmit="event.preventDefault()">
+        ${field('topic','课程主题','课程名称或主题',true)}
+        ${field('goal','学习目标','学完后，学员能独立完成什么？',true,true)}
+        ${field('audience','学员群体','例如，计算机专业大学生')}
+        ${pick('age','年龄段',engine.ages)}
+        ${pick('level','相关知识基础',engine.levels)}
+        ${pick('exp','相关实践经历',engine.experience)}
+        ${field('detail','已有知识和经验（选填）','例如，学过 Java 语法，做过简单的控制台程序',true)}
+        <div class="sy-full" data-field="duration"><span>总学习时长</span><small id="syTime"></small><div class="row">
+        <input aria-label="总学习时长" type="number" step="any" min="0.01" name="duration" value="${esc(f.duration)}" placeholder="待补充">
+        <select aria-label="时长单位" name="unit">${[[60,'小时'],[1,'分钟'],[45,'课时（45 分钟）'],[360,'天（6 小时）']].map(([v,t])=>`<option value="${v}" ${+f.unit===v?'selected':''}>${t}</option>`).join('')}</select></div></div>
+        </form>
       </section>
-      <section class="sy-tip"><h3>${I('spark',18)} 总学习时长</h3><b id="syTime">${engine.minutes(f)} 分钟</b>
-      <p>先诊断知识和技能储备，再按可用时长分章。每个要点都会附上教法、练法、材料和验收标准。</p>
-      <p>请确认预填信息。年龄用于选择案例和节奏，掌握程度由前测校正。</p></section></div></div>
-      ${bar('','开始学情诊断','diagnose()','spark')}`
+      <section class="panel sy-agent" aria-label="课程需求访谈">
+        <div class="sy-chat">
+          <div class="sy-chat-head">${bot}<h2>星知 <strong>Agent</strong></h2><small>课程访谈</small>
+            ${s.evidence?button('参考资料','sources()','paper','text sm'):''}</div>
+          <div id="syThread" tabindex="0" aria-label="访谈记录"><div class="sy-log" role="log" aria-live="polite"></div></div>
+          <form id="syComposer" onsubmit="event.preventDefault();CoursePlan.reply()">
+            <textarea id="syReply" rows="2" maxlength="1200" aria-label="回复星知 Agent" oninput="this.form.querySelector('button').disabled=!this.value.trim()" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();CoursePlan.reply()}"></textarea>
+            <button aria-label="发送回复" title="发送回复" disabled>${I('up',20)}</button>
+          </form>
+        </div>
+      </section>
+    </div>
+    <div class="sy-bar">${btn('返回项目','go(1)')}<span id="syRemaining"></span>
+      <button class="primary" id="syContinue" onclick="CoursePlan.diagnose()">${I('spark',17)}开始学情诊断</button></div>`
   }
-  function capture(){
-    if(!editor())return
-    const f=current().profile
-    Object.assign(f,Object.fromEntries(new FormData($('#syProfile'))))
-    if(f.topic.trim())pro().name=pro().units[0].title=f.topic.trim()
-    $('#syTime').textContent=engine.minutes(f)+' 分钟'
+  function sources(){
+    if(accessible())modal('参考资料',`<div class="pre">${esc(current().evidence)}</div>`)
+  }
+  const bubble=t=>`<div class="sy-mine">${esc(t)}</div>`
+  function conversation(s,q,left){
+    const f=s.profile,turns=s.turns||[]
+    const initial=String(s.request||'').trim()
+    const intro=initial.length>94?`<details class="sy-mine"><summary>最初的需求</summary>${esc(initial)}</details>`:bubble(initial)
+    const history=turns.map((a,i)=>`<div class="sy-history">${esc(a.prompt)}</div>${bubble(a.reply)}
+      ${a.status?`<div class="sy-status">${a.before&&Object.keys(a.before).length?I('check',15):''}${esc(a.status)}
+        ${i===turns.length-1&&a.before?button('撤回','undoReply()','','text'):''}</div>`:''}`).join('')
+    const opening=/CRM/i.test(f.goal)&&/电商/.test(f.goal)?'我会围绕 CRM 和电商两个实战项目规划大纲。':
+      String(f.level)==='0'?'我会从零基础开始规划大纲，先确认哪些内容需要带着学员练。':
+      '我会先规划整门课的大纲。你可以一次告诉我多项信息。'
+    const introText=turns.length?'':`<div class="sy-greet">${opening}</div>`
+    if(!left.length){
+      const total=engine.minutes(f)
+      const brief=`${f.audience} · ${engine.ages[f.age]}\n${engine.levels[f.level]}，${engine.experience[f.exp]}`
+      const optional=q.key==='ai'?`<div class="sy-scope"><b>${esc(q.title)}</b> <small>选填</small>
+        <div>${q.options.map(([name],i)=>button(name,`reply(${i})`,'','')).join('')}</div></div>`:''
+      return `${intro}${history}<div class="sy-final">
+        <h3>${I('check',17)} 课程需求小结</h3>
+        <p><b>${esc(f.topic)}</b> · ${interview.durationText(f)}</p>
+        <p>${esc(brief)}</p><p>学习目标　${esc(f.goal)}</p></div>${optional}
+        <div class="sy-greet">${total<180&&/全栈|独立上线|完整项目/.test(f.topic+f.goal)?'按目前的时长，建议聚焦一个可完成的任务，或适当增加课时。':''}确认后，点击「开始学情诊断」，用前测核对学员起点。</div>`
+    }
+    return `${intro}${history}${introText}<div class="sy-question">
+      <h3>${esc(q.title)}</h3><p>${esc(q.hint)}</p>
+      <div class="sy-answers">${q.options.map(([text],i)=>`<button onclick="CoursePlan.reply(${i})"><span>${esc(text)}</span>${I('chev',15)}</button>`).join('')}</div>
+      ${left.length>1?button('稍后再答','later()','','sy-later'):''}</div>`
+  }
+  const inProfile=()=>editor()&&current().step===0&&$('#syProfile')
+  function syncProfile(){
+    if(!inProfile())return
+    const s=current(),f=s.profile,left=interview.missing(f),q=interview.next(s)
+    const count=interview.required.length
+    if(s.turns)$('#syProfile')?.parentElement.querySelector('.sy-reparse')?.remove()
+    $('#syCount').textContent=left.length?'已填写 '+(count-left.length)+' / '+count:'信息已齐'
+    $('#syTime').textContent=left.includes('duration')?'':'共 '+engine.minutes(f)+' 分钟'
+    $('#syContinue').disabled=!!left.length
+    $('#syRemaining').textContent=left.length?'还需确认 '+left.length+' 项':''
+    for(const el of document.querySelectorAll('#syProfile [data-field]')){
+      el.classList.toggle('sy-asking',el.dataset.field===q.key)
+      el.classList.toggle('sy-empty',left.includes(el.dataset.field))
+    }
+    const box=$('#syReply'),thread=$('#syThread')
+    box.placeholder=q.placeholder
+    const log=thread.firstElementChild
+    const html=conversation(s,q,left)
+    if(log._transcript!==html){
+      const expanded=log.querySelector('details[open]')
+      log.innerHTML=html
+      if(expanded&&log.querySelector('details'))log.querySelector('details').open=true
+      log._transcript=html
+      thread.scrollTop=thread.scrollHeight
+    }
+  }
+  function updateProfile(){
+    const s=current(),f=s.profile
+    pro().name=pro().units[0].title=f.topic.trim()||'未命名课程'
+    pro().goal=f.goal;pro().audience=f.audience
     mark()
+    syncProfile()
+  }
+  function capture(event){
+    if(!inProfile())return
+    const s=current(),input=event.target
+    if(!Object.hasOwn(s.profile,input.name))return
+    s.profile[input.name]=input.value
+    const turn=s.turns?.at(-1)
+    if(turn)delete turn.before
+    updateProfile()
+  }
+  function setReply(text){
+    const box=$('#syReply')
+    box.value=text;$('#syComposer button').disabled=!text.trim()
+  }
+  function applyReply(){
+    const f=current().profile
+    for(const input of $('#syProfile').elements){
+      if(String(f[input.name])!==input.value)input.value=f[input.name]
+    }
+    updateProfile()
+  }
+  function reply(i){
+    if(!inProfile())return
+    const box=$('#syReply'),text=box.value.trim()
+    if(i==null&&!text)return
+    if(i==null&&/^(?:跳过|稍后再答|先跳过|下一个问题)$/.test(text)&&interview.missing(current().profile).length>1){
+      setReply('');later();return
+    }
+    interview.answer(current(),text,i)
+    if(i==null)setReply('')
+    applyReply()
+    if(i==null)box.focus({preventScroll:true})
+  }
+  function later(){
+    if(!inProfile())return
+    interview.defer(current())
+    updateProfile()
+  }
+  function reparse(){
+    if(!inProfile())return
+    const s=current()
+    if(s.turns||s.assessed)return
+    s.turns=[{prompt:'旧版草稿',reply:'重新识别原需求',status:'已重新识别，可撤回以恢复原有填写内容。',before:copy(s.profile)}]
+    s.profile=engine.parse(s.request)
+    applyReply()
+  }
+  function undoReply(){
+    if(!inProfile())return
+    const text=interview.undo(current())
+    if(text===undefined)return
+    applyReply()
+    if(text!=='重新识别原需求'&&!$('#syReply').value)setReply(text)
+    $('#syReply').focus({preventScroll:true})
   }
   function diagnose(){
-    if(!editor()||!$('#syProfile')?.reportValidity())return
-    capture()
+    if(!inProfile()||interview.missing(current().profile).length)return
     const s=current(),f=s.profile
     if(!f.topic.trim()||!f.goal.trim()||!f.audience.trim())return toast('请补全课程主题、学习目标和学员群体')
     if(!Number.isSafeInteger(engine.minutes(f))||engine.minutes(f)<1)return toast('请填写至少 1 分钟的学习时长')
@@ -370,6 +493,6 @@ const CoursePlan = (() => {
     note('已按通过的大纲生成 '+activities.length+' 项课堂活动')
     openProject(p.id,0,1)
   }
-  return {start,open,pending,statusLabel,screen,capture,diagnose,score,back,generate,focus,move,balance,chapterForm,chapterSave,
+  return {start,open,pending,statusLabel,screen,capture,sources,reply,later,undoReply,reparse,diagnose,score,back,generate,focus,move,balance,chapterForm,chapterSave,
     pointForm,pointSave,suggest,remove,finish,prepare,preview,message,confirmTeam,submit,history,swap,decide,produce}
 })()

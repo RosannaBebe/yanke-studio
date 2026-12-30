@@ -56,6 +56,16 @@ const QuickPlan=(()=>{
     const outline=/(?:[生制]成|写|做|列|规划|拟|设计|出|要|制定|优化|编写|给|分解|拆)[^，。\n]{0,32}(?:大纲|课程目录)|(?:大纲|课程目录)(?:$|[，。！：]|怎么写)/.test(line)
     const fromPlan=/(?:已有|这份|我的|沿用|按|根据|上传|基于|参考|照着|原|用).{0,12}(?:大纲|目录)|第[一二三四五六七八九十\d]+[章讲课节]/.test(line)
     const kit=/按大纲生成材料|(?:整套|成套|全套|一套).{0,6}(?:资料|材料|资源)|材料包|配套材料|教学材料|首课材料|制课(?!件)/.test(ask)
+    // A deliverable mentioned as part of a whole course isn't a stand-alone request.
+    const course=/[一整]门|(?:制作|研发|做|生成|开发|设计|开设|规划|想开|准备|搭建|打造|创建|新建)[^。！？\n]{0,96}(?:课程|培训课)|课程规划|完整课程|系列课|课程[。！]?$|^Topic\s*[:：][\s\S]*?(?:Student|Goal)\s*[:：]/i.test(line)
+    const part=last||intro||/(?:课程|门课)(?:的)?\s*(?:ppt|讲义|课件|作业|教案|教学设计|试卷)|(?:为|给|针对)[^。]{0,50}(?:课|课程).{0,6}(?:做|准备|生成|编写|设计).{0,12}(?:课件|讲义|ppt|练习|作业|教学活动)|一[份页张道段].{0,24}(?:ppt|课件|讲义|脚本|试卷)/i.test(ask)
+    const hasPlan=docs.some(d=>d.plan||/大纲|纲要|目录|syllabus|outline/i.test(d.name)||/^\s*第[一二三四五六七八九十\d]+[章课讲节]/m.test(d.body||''))||
+      chapters.length||/(?:已有|已经有|我有|有了|有一份|提供了?|给你|沿用|按|根据|上传|基于|参考|照着|原|用).{0,10}(?:大纲|目录)|大纲.{0,5}(?:已定|定稿|敲定|已确认|通过审核|有了)/.test(line)
+    const planRequest=/(?:生成|重写|优化|修改|调整|重做|设计|规划|编写|列出|制定).{0,12}大纲/.test(line)&&!/(?:根据|按|用|基于|参考|沿用).{0,8}大纲/.test(line)
+    if(course&&!part&&!/教案|教学设计/.test(ask)){
+      if(hasPlan&&!planRequest)return {route:'kit'}
+      return {route:'outline'}
+    }
     if(!intro&&outline&&!fromPlan&&(!last||/大纲/.test(last))&&!kit&&!/大纲.{0,10}(?:做|生成|转|写|制作)/.test(line))return {route:'outline'}
     const fullSet=!last&&(kit||fromPlan&&targets.length>1)
     const implicitKit=!targets.length&&(fromPlan||docs.length&&!raw||/课[程堂]材料|制作材料|生成材料|^大纲[：:]/.test(line))
@@ -83,7 +93,7 @@ const QuickPlan=(()=>{
   }
 
   const summary=r=>r.question?'':r.route==='quick'?'将生成 '+(r.intro&&r.kinds[0]!=='intro'?'导学课的':'')+r.kinds.map(k=>(k==='ppt'&&r.pages?r.pages+' 页 ':'')+labels[k]).join('和'):
-    ({outline:'将根据学情和课时规划课程大纲',design:'将设计一节课的教学活动',kit:'将先核对大纲，再准备首课材料'})[r.route]||''
+    ({outline:'先确认学员起点和目标，再生成课程大纲',design:'将设计一节课的教学活动',kit:'将先核对大纲，再准备首课材料'})[r.route]||''
   const limit=(s,n)=>MaterialPlan.clip(s,n)
   const pythonList={
     case:'名单上第一个人是小林，为什么读第 1 项却得到小周？',

@@ -1,0 +1,92 @@
+// Run with node scripts/test-interview.mjs. No network or real student data.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+
+const code=['syllabus-engine','syllabus-interview','materials/plan','materials/quick']
+  .map(file=>readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8')).join('\n')
+const [engine,chat,quick,plan]=runInNewContext(code+'\n;[OutlineEngine,OutlineInterview,QuickPlan,MaterialPlan]')
+const sample='我要开发一个，JavaWeb + AI 全栈开发：从零基础到独立上线，课程，一份覆盖 JavaWeb 全栈 + AI 能力的完整课程规划：从零基础学 Java，经数据库、前端、后端开发，完成 CRM 企业管理系统与中小型电商网站两大实战项目，掌握从需求分析、数据库设计、编码实现、接口联调到项目部署的完整流程'
+const tagged='Topic: JavaWeb+AI开发\nStudent: 希望提升AI编程能力的学员\nGoal: 学完可以独立开发 CRM 和中小型电商网站，掌握从需求分析到项目部署的完整流程。'
+for(const message of [sample,tagged,'做一个Java课程','我没有大纲，想制作一门 Python 课程，包含讲义、PPT和练习','我想生成一门课程'])assert.equal(quick.infer(message).route,'outline',message)
+const course='请帮我研发一门《JavaWeb 开发》课程'
+for(const doc of [{name:'课程大纲.pdf'},{name:'计划.txt',body:'第一章 环境搭建\n第二章 建表'},{name:'已审核',plan:true}]){
+  assert.equal(quick.infer(course,[doc]).route,'kit')
+}
+assert.equal(quick.infer(course,[{name:'参考案例.md',body:'一段案例说明'}]).route,'outline')
+const existing='我已经有大纲了，帮我做一门 JavaWeb 课程'
+assert.equal(quick.infer(existing).route,'kit')
+assert.equal(plan.next(plan.init(existing,[])),'outline')
+assert.equal(quick.infer(course+'，只要一份 PPT').route,'quick')
+assert.equal(quick.infer('一门课的导学课').route,'quick')
+assert.equal(quick.infer('为这门课程设计一节课的教学活动').route,'design')
+
+const fresh=text=>({profile:engine.parse(text)})
+const s=fresh(sample),f=s.profile
+assert.equal(f.topic,'JavaWeb + AI 全栈开发：从零基础到独立上线')
+assert.match(f.goal,/CRM.*电商.*项目部署/)
+assert.equal(f.level,0)
+for(const k of ['duration','age','exp','audience'])assert.equal(f[k],'')
+assert.equal(chat.next(s).key,'audience')
+chat.answer(s,'18-22 岁的计算机专业大学生，没做过 Web 项目，8 周，每周 6 小时')
+assert.equal(f.duration,48)
+assert.equal(f.age,2)
+assert.equal(f.audience,'计算机专业大学生')
+assert.equal(f.exp,0)
+assert.equal(chat.missing(f).length,0)
+assert.equal(chat.next(s).key,'ai')
+chat.answer(s,'两者都要')
+assert.equal(chat.next(s).key,'done')
+assert.equal(engine.aiUse(f.goal),'both')
+assert.equal(engine.generate(f,engine.diagnose(f,''),'').filter(x=>/AI/.test(x.title)).length,2)
+chat.answer(s,'时长改为 24 课时，学员改为在职工程师')
+assert.equal(f.audience,'在职工程师')
+assert.equal(engine.minutes(f),1080)
+chat.undo(s)
+assert.equal(f.audience,'计算机专业大学生')
+assert.equal(engine.minutes(f),2880)
+const restored=JSON.parse(JSON.stringify(s))
+assert.equal(chat.next(restored).key,'done')
+assert.deepEqual(restored.profile,JSON.parse(JSON.stringify(f)))
+
+const t=fresh(tagged)
+assert.equal(t.profile.topic,'JavaWeb+AI开发')
+assert.equal(t.profile.audience,'希望提升AI编程能力的学员')
+assert.equal(t.profile.level,'')
+assert.equal(t.profile.exp,'')
+assert.equal(chat.next(t).key,'level')
+chat.defer(t)
+assert.equal(chat.next(t).key,'age')
+chat.answer(t,'18–24 岁')
+assert.equal(chat.next(t).key,'duration')
+chat.answer(t,'三十课时')
+assert.equal(engine.minutes(t.profile),1350)
+assert.equal(chat.next(t).key,'level')
+chat.answer(t,'有 Java 基础，但没做过 Web 项目')
+assert.equal(t.profile.level,1)
+assert.equal(t.profile.exp,0)
+assert.equal(chat.missing(t.profile).length,0)
+t.profile.duration=''
+assert.equal(chat.next(t).key,'duration')
+chat.answer(t,'不确定')
+assert.equal(t.profile.duration,'')
+chat.answer(t,'3')
+assert.equal(t.profile.duration,3)
+
+const a=fresh('我想生成一门课程')
+assert.equal(chat.next(a).key,'topic')
+chat.answer(a,'RAG 企业知识库实战')
+assert.equal(a.profile.topic,'RAG 企业知识库实战')
+chat.answer(a,'',0)
+assert.equal(chat.next(a).key,'goal')
+chat.answer(a,'能写一个可复现的检索示例')
+assert.equal(a.profile.level,'')
+assert.equal(chat.next(a).key,'level')
+chat.answer(a,'完全零基础')
+assert.equal(chat.next(a).key,'exp')
+chat.answer(a,'没有')
+assert.equal(chat.next(a).key,'duration')
+chat.answer(a,'',1)
+assert.equal(chat.next(a).key,'done')
+assert.equal(chat.missing(engine.parse('制作一门Python课程，面向18-22岁的大学生，完全零基础，没做过练习，总共24课时，目标是独立完成数据分析')).length,0)
+console.log('Course intent, profile extraction, conversational updates, deferral, corrections and summary passed.')

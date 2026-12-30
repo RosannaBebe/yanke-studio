@@ -89,7 +89,9 @@ const MaterialPlan=(()=>{
     let index=docs.findIndex(a=>a.plan||/大纲|目录|纲要|syllabus|outline/i.test(a.name))
     if(index<0&&!request.split('\n').some(x=>heading.test(clean(x))))index=docs.findIndex(a=>a.body.split('\n').some(x=>heading.test(clean(x))))
     if(index<0&&!typed.lessons.length&&docs.length===1&&!request)index=0
-    select(d,index,index<0?request:docs[index].body)
+    // A teacher mentioning an existing outline still needs to supply its contents.
+    const mention=!/[\n]|第[一二三四五六七八九十\d]+[讲节课章]|大纲[:：]/.test(request)&&/大纲|课程目录/.test(request)
+    select(d,index,index>=0?docs[index].body:mention?'':request)
     if(!d.lessons.length&&index>=0&&typed.lessons.length)select(d,-1,request)
     return d
   }

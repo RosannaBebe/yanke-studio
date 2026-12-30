@@ -5,18 +5,141 @@ const OutlineEngine = (() => {
   const ages=['小学阶段（6–12 岁）','中学阶段（13–17 岁）','青年（18–24 岁）','成人（25 岁及以上）','混合年龄']
   const experience=['未做过相关练习','做过跟随练习','独立完成过相关任务','有实际项目经验']
   const minutes=f=>Math.round(+f.duration*(+f.unit))
+  // Only explicit evidence fills a field. Unknowns stay empty until the interview.
+  const units={小时:60,分钟:1,课时:45,学时:45,天:360}
+  const timeRE=/(\d{1,8}(?:\.\d{1,4})?|[一二三四五六七八九十两百零]{1,6})\s*个?(小时|分钟|课时|学时|天)/
+  const clean=t=>(t||'').trim().replace(/^[，、,：:\s]+|[。！!，,；;\s]+$/g,'')
+  function amount(s){
+    if(/^\d/.test(s))return +s
+    const digit=k=>'零一二三四五六七八九'.indexOf(k.replace('两','二'))
+    if(s.includes('百')){
+      const [a,b]=s.split('百')
+      return digit(a)*100+(b?amount(b.replace(/^零/,'')):0)
+    }
+    const [a,b]=s.split('十')
+    return b===undefined?digit(a):(a?digit(a):1)*10+(b?digit(b):0)
+  }
+  function duration(text){
+    const explicit=text.match(/(?:总(?:学习)?时长|总计|共计|一共|总共|共|改成|改为|调整为|换成)\s*[:：为]?\s*([^，,。\n]{1,15})/)?.[1]
+    const t=explicit?.match(timeRE)||text.match(timeRE)
+    if(!t)return {}
+    let n=amount(t[1]),unit=units[t[2]]
+    if(!explicit?.match(timeRE)&&/每[周天]|每天|每[堂节次]/.test(text)){
+      const span=text.match(/(\d+|[一二三四五六七八九十两]+)\s*(周|天|节|次|堂)/)
+      if(!span||!text.includes('每'+span[2]))return {}
+      const per=text.split('每'+span[2])[1].match(timeRE)
+      if(!per)return {}
+      n=amount(per[1])*amount(span[1]);unit=units[per[2]]
+    }
+    return n>0&&Number.isSafeInteger(Math.round(n*unit))&&Math.round(n*unit)>0?{duration:n,unit}:{}
+  }
+  const ageGroup=n=>n<13?0:n<18?1:n<25?2:3
+  const range=/(\d{1,2})\s*(?:岁?\s*[-~～—–至到]\s*(\d{1,2}))?\s*岁/
+  const people=/(?:转岗(?:中|培训)?的?|在职|在校|应届|计算机(?:专业)?|非计算机(?:专业)?|软件(?:工程|技术)(?:专业)?|[中高]职|高校|大专|本科|高职院校|企业|一线|刚入职的?|新入职的?)*(?:大[一二三四](?:的)?(?:学生|新生|同学|学员|本科生)?|大学生|大学新生|在校生|毕业生|小学生|中学生|初中生|高中生|研究生|本科生|职校生|专科生|中职生|高职生|学生|新生|在职人员|新员工|员工|工程师|开发者|程序员|教师|老师|销售人员|产品经理|职场新人|职场人士|初学者|宝妈|小白)/
+  function age(text){
+    const a=text.match(range)
+    if(a&&+a[1]>0)return a[2]&&ageGroup(+a[1])!==ageGroup(+a[2])?4:ageGroup(+a[1])
+    if(/混合年龄|年龄混合|各年龄|年龄不限|全年龄|年龄跨度|不同年龄|不分年龄/.test(text))return 4
+    if(/小学[生一二三四五六年]|小学生/.test(text))return 0
+    if(/中学生|中学阶段|高中生|初中生/.test(text))return 1
+    if(/青年学员|^青年$/.test(text))return 2
+    if(/成人|成年人/.test(text))return 3
+  }
+  function background(text){
+    const f={}
+    if(/零基础|0基础|无基础|没(?:有)?(?:任何)?(?:相关|编程)?基础|小白|从零(?:学|开始|起步)|完全没接触|没学过|未接触过|从未学过/.test(text))f.level=0
+    else if(/熟练|精通|能独立(?:完成|开发|搭建|编写)|独立(?:开发|完成)过/.test(text))f.level=3
+    else if(/能跟|会(?:用|写|编程|做)|能写|写过|能用|跟着做过|会\s*[a-z]|掌握了/i.test(text))f.level=2
+    else if(/(?:有|具备|懂|学过|了解|知道|接触过|学了|熟悉|学完了|上过).{0,12}(?:基础|语法|概念)|学过|了解|接触过|熟悉|入门水平|略懂|有基础|基础一般|刚入门/.test(text))f.level=1
+    if(/没(?:有)?(?:做|写|练|实操|接触|参与|参加|开发)过|未(?:做|实操|参与|练习)过|没有.{0,6}(?:经验|经历)|没.{0,5}(?:经验|经历)|从未(?:练习|实践)|只学过理论|没实践|从未动手/.test(text))f.exp=0
+    else if(/跟(?:着|随|做)|照着|仿写|练习过|做过.{0,3}练习/.test(text))f.exp=1
+    else if(/项目经验|实战经验|工作经验|做过.{0,8}项目|参与过|上线过|实习过|开发过.{0,8}系统/.test(text))f.exp=3
+    else if(/独立(?:做|完成|写|开发|搭建)过|做过|写过|搭过|开发过/.test(text))f.exp=2
+    return f
+  }
+  const labels=/(?:^|[\s，,；;。])(?:课程名称|课程主题|课名|主题|topic|学生|学员(?:画像|群体)?|授课对象|对象|受众|students?|audience|教学目标|课程目标|学习目标|目标|goals?|年龄段?|(?:知识|相关知识)?基础|相关实践经历|实践经历|经验|总学习时长|总时长|时长)\s*[:：]/gi
+  function labeled(text){
+    const list=Array.from(text.matchAll(labels)),result={}
+    list.forEach((m,i)=>{
+      const k=clean(m[0]).toLowerCase(),v=clean(text.slice(m.index+m[0].length,list[i+1]?.index))
+      if(!v)return
+      if(/topic|主题|名称|课名/.test(k))result.topic=v
+      else if(/goal|目标/.test(k))result.goal=v
+      else if(/学生|学员|对象|受众|student|audience/.test(k))result.audience=v
+      else if(!/时长|年龄/.test(k))result.detail=[result.detail,v].filter(Boolean).join('，')
+    })
+    return result
+  }
+  const creation=/^(?:请帮我|请|帮我|麻烦|我想要?|我打算|我们想|我要|我需要|想要?|需要|给我|重新|来|一起|先|一份|一门|一套|一节|一个|一堂|完整的?|课程主题(?:是|为)|主题(?:是|为)|关于|研发|开发|制作|做个?|生成(?!式)|规划|开设|开一门|上一门|设计|创建|打造|准备|编写|写|的|讲授?|从零开始|从零|没有大纲|\s)+/
+  const generic=/^(?:[一这那]?[套个节门份堂]?(?:完整的?)?(?:课程|课|课程规划|培训课程|大纲|课程大纲|课程目录|培训|课程设计|课程方案|系列课|教案|教学材料|新课)|从零基础开始|没有大纲|还没大纲|未定|还没想好)$/
+  function topicOf(text,student){
+    const quoted=text.match(/[《「“]([^》」”\n]+)[》」”]/)?.[1]
+    if(quoted&&!generic.test(quoted))return quoted.trim()
+    for(let part of text.split(/[，,。；;\n]/)){
+      part=clean(part)
+      if(!part||/^(?:学员|受众|学生|年龄|希望|目标|已有|(?:我)?(?:还)?没(?:有)?(?:课程)?大纲|最后|要求|共计|总共|每周|没做过|学过|实践经历|学完|结课|独立完成|让学生|让学员)/.test(part))continue
+      if(student&&part.includes(student))part=part.replace(student,'')
+      const v=part.replace(/(?:为期|总共|时长|共)?\s*(?:\d+(?:\.\d+)?|[一二三四五六七八九十两百]+)\s*(?:个)?(?:课时|小时|分钟|天|学时|周)(?:的)?/g,'')
+        .replace(range,'').replace(/(?:面向|针对|给(?!我)|为|适合)(?:完全)?(?:零基础|无基础|有.{0,9}基础)?的?(?:学员|学生|同学|人群)?的?/,'')
+        .replace(creation,'').replace(/^(?:开|为|安排|一门|一个|的|个|一套|零基础的|从零开始的)+/,'')
+        .replace(/\s*(?:的)?(?:培训课程?|课程规划|课程大纲|课程目录|课程设计|课程|大纲|系列课|课)(?:吧|。)?$/,'').trim()
+      if(!v||generic.test(v)||/^(?:从零基础|完全零基础|零基础|有.{0,10}基础|未做过.*|大[一二三四])$/.test(v))continue
+      return v
+    }
+    return ''
+  }
+  const aim=/(?:学完(?:本课|课程|这门课)?(?:以?后)?|结课(?:后)?|毕业后|最终|希望(?:学生|学员|大家|他们)|让(?:学生|学员|大家|他们)|(?:课程|教学|学习)?目标(?:是|为|改成|改为|换成|调整为|[:：]))[，,：:\s]*(?:学员|学生|大家|他们)?(?:能够|可以|能)?\s*(.+)/i
+  function goalOf(text){
+    const m=text.match(aim)||text.match(/(?:^|[。；，,、\s])((?:能(?:够)?独立|独立(?:开发|完成|搭建|部署|上线|交付)|完成\s*[^，。；\n]{1,65}项目|掌握从|能够(?:开发|完成|使用|搭建|部署)).*)/i)
+    if(m&&!/^(?:独立完成|独立开发)过/.test(m[1])){
+      return clean(m[1].split(/[。；\n]|[，,]\s*(?=课程名称|面向|受众|学员|学生|对象|年龄|时长|总共|一共|共\s*\d|每周|总课时|基础|有基础|零基础|已学|做过|没做过|学过|之前|(?:计划|改成|改为|预计)?\s*\d+\s*(?:小时|分钟|课时|天|岁))/)[0])
+    }
+    const end=text.match(/从(?:零基础|入门|零)到(独立[^》」”，,。；\n]+)/)?.[1]
+    if(end)return clean(end.replace(/的?课程?$/,''))
+    return ''
+  }
+  function extract(raw,key='',previous={}){
+    const text=clean(raw).replace(/(?:不是|不再是)[^，,。\n]{1,36}[，,]?\s*而?是/,'').replace(/\r/g,'')
+    const f=duration(text),named=labeled(text)
+    const student=named.audience||text.match(/(?:面向|针对|适合|授课对象(?:是|为)|学员(?:群体)?(?:是|为|改成|换成|改为)|受众(?:是|为)|给|为)\s*([^，,。；\n]{1,34}?(?:大学生|新生|初学者|开发者|学生|小白|学员|员工|工程师|老师|教师|人员|销售|程序员|同学|孩子|家长|[初高中小大]学生?|大[一二三四]))(?=的|[，。；,\s]|$|设计|做|规划|研发|开|生成|准备|讲)/)?.[1]||text.match(people)?.[0]
+    if(student&&(!key||key==='audience'||!previous.audience||/面向|对象|针对|学员是|学员改|群体|换成|改为|改成|受众/.test(text))){
+      const name=clean(student.replace(range,'').trim().replace(/^(?:年龄在|的|完全零基础的?|零基础的?|无基础的?|有.{1,12}基础的?|会\s*[a-z]+的)+/i,''))
+      if(name&&!/^(?:学员|学生|同学)$/.test(name))f.audience=name
+    }
+    const goal=named.goal||goalOf(text)||(key==='goal'?text.match(/^(?:希望|可以|能|用|掌握|搭建|制作|实现|开发|完成|交付|理解|学会|独立|部署|写[出一])[^，,。\n]*/)?.[0]:'')
+    if(goal)f.goal=goal
+    const rename=text.match(/(?:课程名称|课程主题|课名|主题|课程名)(?:改为|改成|是|叫|换成|为|调整为)\s*([^，。；,\n]+)/)?.[1]
+    if(!key||named.topic||rename)f.topic=named.topic||(rename?rename.replace(/[《》]/g,''):topicOf(text,student))
+    const a=age(text)
+    if(a!=null)f.age=a
+    // Never use a future outcome like "学完能独立开发" as evidence of prior experience.
+    const past=text.replace(goal||'\0','').split(/[，。；,\n]/).filter(x=>!/(?:目标|学完|结课|最终|希望|想要|课程规划|让学员|让学生|能够独立)/.test(x)||/零基础/.test(x))
+    const facts=past.map(x=>x.replace(/从零基础到.*/,'零基础')).join('，')
+    Object.assign(f,background(facts))
+    const detail=named.detail||past.filter(x=>/学过|做过|写过|接触过|会写|会用|跟着|会\s*[a-z]|开发过|有.{0,10}(?:经验|基础)|没做过/i.test(x)&&!/(?:规划|设计|生成|制作|课程|面向|研发)/.test(x)).join('，')
+    if(detail){
+      const append=previous.detail&&!previous.detail.includes(detail)&&!/(?:改成|改为|换成|其实|更正)/.test(raw)
+      f.detail=append?previous.detail+'，'+clean(detail):clean(detail)
+    }
+    const reply=clean(text.replace(/^(?:改为|改成|换成|改一下|调整为|是|大概|就选|课程叫|就叫|叫)\s*/,''))
+    if(key==='exp'&&/^(?:没有|没做过|没经验|无|没|从来没有)$/.test(text))f.exp=0
+    if(key&&!/^(?:不知道|还没想好|不确定|暂时不确定|暂不确定|不清楚|没想好|随便|好的?|可以|是的?|谢谢|跳过|没有|不对|不|嗯|对|你推荐|你建议.*)$|[?？]$/.test(reply)){
+      if(key==='topic'&&!f.topic)f.topic=topicOf(reply,student)
+      if(!Object.keys(f).length&&['audience','goal','detail'].includes(key))f[key]=reply
+      if(key==='age'&&/^\d{1,2}$/.test(text)&&+text>0)f.age=ageGroup(+text)
+    }
+    for(const k of ['topic','goal','detail','audience']){
+      if(f[k]!=null)f[k]=clean(f[k]).slice(0,k==='topic'?120:k==='audience'?320:800)
+    }
+    return f
+  }
   function parse(text){
-    const d=text.match(/(\d+(?:\.\d+)?)\s*(小时|分钟|课时|天)/)
-    const topic=(text.match(/《([^》]+)》/)?.[1]||text.split(/[，。\n；]/).find(x=>/课程|设计|实战|入门/.test(x))||text.split(/[，。\n；]/)[0])
-      .replace(/^(?:帮我|请|想要|我想|我要|请帮我)?(?:设计|制作|生成|开发|规划|开设)(?:一门|一节|一个)?/,'')
-      .replace(/^(?:面向|针对|给).{1,18}?(?:学生|学员|生|员工|工程师|教师)的?/,'')
-      .replace(/(?:共|总时长|时长|为期)?\s*\d+(?:\.\d+)?\s*(小时|分钟|课时|天)的?/,'').replace(/(的?课程大纲|的大纲|课。?)$/,'').trim()
-    const age=+text.match(/(\d+)\s*岁/)?.[1]
-    return {topic:(topic||text).trim().slice(0,120),goal:'',audience:text.match(/小学生|初中生|高中生|中学生|大学生|大一新生|在校生|研究生|在职人员|工程师|新员工|教师/)?.[0]||'',
-      age:age?age<13?0:age<18?1:age<25?2:3:/小学/.test(text)?0:/中学|高中|初中/.test(text)?1:/在职|员工|工程师/.test(text)?3:2,
-      level:/零基础|无基础/.test(text)?0:/独立开发|熟练/.test(text)?3:/能跟|会用|会写/.test(text)?2:1,
-      exp:/有项目经验|有实战经验/.test(text)?3:/独立完成/.test(text)?2:/跟做|跟随/.test(text)?1:0,
-      detail:'',duration:d?d[1]:6,unit:d?({'小时':60,'分钟':1,'课时':45,'天':360})[d[2]]:60}
+    return {topic:'',goal:'',audience:'',age:'',level:'',exp:'',detail:'',duration:'',unit:60,...extract(text)}
+  }
+  function aiUse(text){
+    const assist=/AI\s*(?:辅助|协助|编程助手|代码助手)|辅助(?:开发|编程)|Copilot|Cursor/i.test(text)
+    const integrate=/(?:接入|集成|落地|嵌入|调用|加入|添加).{0,10}(?:AI|大模型)|智能客服|AI\s*(?:功能|模块|能力落地)/i.test(text)
+    return assist&&integrate?'both':assist?'assist':integrate?'integrate':''
   }
   // Each row pairs a concept with a directly observable skill.
   const libraries=[
@@ -75,8 +198,12 @@ const OutlineEngine = (() => {
     ]
     rows=rows.map(r=>r.slice())
     if(/AI|大模型|生成式/i.test(t)&&/Python|Java|Web|接口开发/i.test(t)&&!libraries.slice(0,3).some(([pattern])=>pattern.test(t))){
-      rows[4]=['模型辅助','大模型结构化输出','调用大模型生成结构化结果','对同一份输入比较自由输出与指定字段输出']
-      rows[5]=['任务验收','生成式 AI 的事实核验','核对大模型输出与原始记录','逐字段标出缺失和虚构的内容并修正']
+      const usage=aiUse(t+' '+f.goal)
+      const assistant=['AI 辅助编程','AI 生成代码的边界','用 AI 辅助开发接口并补充测试','用正常和异常输入验证生成的代码，修复一处错误']
+      const integration=['接入 AI 功能','大模型结构化输出','调用大模型生成结构化结果','对同一份输入比较自由输出与指定字段输出']
+      rows[4]=usage==='assist'||usage==='both'?assistant:integration
+      if(usage==='both')rows[5]=integration
+      else if(usage!=='assist')rows[5]=['任务验收','生成式 AI 的事实核验','核对大模型输出与原始记录','逐字段标出缺失和虚构的内容并修正']
     }
     return rows
   }
@@ -176,5 +303,5 @@ const OutlineEngine = (() => {
     allocate(chapters,total)
     return chapters
   }
-  return {levels,ages,experience,minutes,parse,diagnose,generate,allocate,classify,point}
+  return {levels,ages,experience,minutes,parse,extract,aiUse,diagnose,generate,allocate,classify,point}
 })()
