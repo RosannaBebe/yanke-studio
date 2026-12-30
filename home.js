@@ -247,7 +247,7 @@ const StudioHome = (() => {
     if(!active()||!canAccessProject(p)||!can('outline')||p.syllabus?.phase!=='production')return deny()
     const f=p.syllabus.profile
     const body=['课程名称：'+p.name,'学员：'+f.audience,'基础：'+OutlineEngine.levels[f.level],...p.syllabus.chapters.map((c,i)=>
-      '第'+(i+1)+'课 '+c.title+'｜'+c.mins+' 分钟\n目标：'+c.goal+'\n'+c.points.map(t=>t.name+'　'+t.train).join('\n'))].join('\n')
+      '第'+(i+1)+'课 '+c.title+'｜'+c.mins+' 分钟\n目标：'+c.goal+'\n'+c.points.map(t=>t.name+'　'+(t.target==null?'':OutlineEngine.requirement(t)+'　')+t.train+' '+t.check).join('\n'))].join('\n')
     closeModal()
     attach({name:p.name+' · 已审大纲',body,plan:true,project:id})
   }

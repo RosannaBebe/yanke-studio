@@ -207,28 +207,81 @@ const OutlineEngine = (() => {
     }
     return rows
   }
-  function diagnose(f,evidence){
-    const rows=syllabus(f,evidence)
+  const difficulties=['较低','适中','较高']
+  const targets={知识:['能识别','能解释','能应用'],技能:['按步骤完成','独立完成','迁移应用']}
+  // Pick the same pairs for planning and for the outline, including short lessons.
+  function planRows(f,evidence){
+    const rows=syllabus(f,evidence), t=minutes(f)
+    const n=t<30?1:t<90?2:t<180?3:t<300?4:t<480?5:6
+    const core=/MCP/i.test(f.topic)?3:/重排|混合检索/.test(f.topic)?4:/评估|评测/.test(f.topic)?5:
+      /Python|Java|Web/i.test(f.topic)&&/AI/i.test(f.topic)?4:/入门|基础/.test(f.topic)&&!libraries[1][0].test(f.topic)?1:3
+    return core<n?rows.slice(0,n):[...rows.slice(0,n-1),rows[core]]
+  }
+  function assessment(d,f){
+    const skill=d.kind==='技能', basic=/HTTP 方法|变量与数据类型|关键词与相关性|输入与返回值|核心概念|发送查询请求|读取并转换|从原文中定位/.test(d.name)
+    const complex=/重排|事务|条件路由|一致性|结构化|异常|集成|评估|验收|回归|恢复|轨迹|复盘|提示词模板|修正|核验|生成代码|接入|搭建|清洗|自动化|多 Agent/.test(d.name)
+    const extended=/独立|上线|实战|开发|交付|排错|实操|项目|应用|部署|解决/.test(f.goal)
+    const intro=/导学|初识|体验|概览|了解/.test(f.goal)&&!extended
+    const target=intro?0:extended&&!basic&&(!skill||complex)?2:1
+    const demand=d.target??target
+    const effort=(complex?2:basic?0:1)+(skill?1:0)+demand-d.score
+    const difficulty=effort>=4?2:effort>=2?1:0
+    const reason=complex?'涉及多个条件或结果核验':basic?'属于入门概念或单步操作':skill?'需要把多个操作连起来':'需要辨别概念的适用条件'
+    const goal=intro?'课程以初步认识为主':extended?'课程目标包含实际应用':'课程以理解和基本操作为主'
+    return {difficulty,target,reason,goal}
+  }
+  function analyze(d,f){
+    if(!d.manual?.score)d.score=d.survey?.score??d.profileScore
+    if(!d.manual?.target)delete d.target
+    const a=assessment(d,f)
+    if(!d.manual?.target)d.target=a.target
+    if(!d.manual?.difficulty)d.difficulty=a.difficulty
+    return d
+  }
+  function diagnose(f,evidence,previous=[]){
     const known=+f.level, done=+f.exp
-    // Only explicit statements about a prerequisite override the broad estimate.
     function estimate(name,base){
       const keywords=name.split(/与|和|的|并/).filter(x=>x.length>=2)
       for(const part of f.detail.split(/[，。；,\n]/)){
         if(!keywords.some(x=>part.includes(x)))continue
-        if(/不会|未学|没做过|未接触|不懂|零基础|没接触|不熟/.test(part))return 0
+        if(/不会|未学|没做过|未接触|不懂|零基础|没接触|不熟|未掌握/.test(part))return 0
         if(/熟练|独立完成|掌握|精通/.test(part))return 2
         if(/学过|了解|跟做/.test(part))return 1
       }
       return Math.min(2,Math.max(0,base))
     }
-    return [0,1].flatMap(i=>{
-      const [,k,s,exercise]=rows[i]
-      return [
-        {kind:'知识',name:k,probe:'不看讲义，举例解释「'+k+'」，再说一个反例。',score:estimate(k,known-i)},
-        {kind:'技能',name:s,probe:exercise+'。',score:estimate(s,done-i)}
-      ]
+    return planRows(f,evidence).flatMap(([,k,s,exercise],i)=>{
+      const row=(kind,name,probe,base)=>{
+        const old=previous.find(p=>p.kind===kind&&p.name===name)
+        const d={...old,kind,name,probe,profileScore:estimate(name,base-Math.min(i,2))}
+        // Before v1.7 there was no record of manual vs inferred scores.
+        if(old&&old.profileScore==null)d.manual={score:true}
+        return analyze(d,f)
+      }
+      return [row('知识',k,'举例解释「'+k+'」，再说明一个不适用的情境。',known),
+        row('技能',s,exercise.replace(/。$/,'')+'。',done)]
     })
   }
+  const application={
+    '路由与参数绑定':'给出两条相似的 URL，判断各自命中的路由和参数值。',
+    '字段类型与约束':'找出会被接口拒绝的字段，并说明违反了哪条约束。',
+    '事务的一致性':'根据一次写入失败的记录，判断哪些操作应该回滚。',
+    'AI 生成代码的边界':'指出生成代码中需要人工验证的假设，并说明验证方法。',
+    '大模型结构化输出':'对照约定的字段和类型，判断一份模型输出能否直接入库。',
+    '生成式 AI 的事实核验':'对照原始记录，指出回答中缺乏依据的断言。',
+    '切片边界与向量表示':'判断哪种切片能保留问题所需的完整证据，并说明原因。',
+    'Top K 与召回率':'结合召回列表，解释为什么增大 K 能找到遗漏的证据。'
+  }
+  function criterion(d){
+    if(d.kind==='技能'){
+      const task=d.probe||'完成「'+d.name+'」并核对结果。'
+      return ['对照步骤单操作，','不看提示，','换一组条件，独立完成并说明调整依据。'][d.target]+task
+    }
+    if(d.name==='HTTP 方法与状态码')return ['从请求记录中指出请求方法和响应状态码。','说明查询订单时，200 和 404 分别代表什么。','根据请求记录判断查询失败的原因，并解释依据。'][d.target]
+    if(d.target===2&&Object.hasOwn(application,d.name))return application[d.name]
+    return ['从示例中认出「'+d.name+'」，指出关键特征。','用自己的话解释「'+d.name+'」，并举一个反例。','在新案例中应用「'+d.name+'」作出判断，并说明依据。'][d.target]
+  }
+  const requirement=p=>p.target==null?'':'难度'+difficulties[p.difficulty]+' · 结课时'+targets[p.kind][p.target]
   function classify(name){
     if(/MCP|大模型|生成式|提示词|少样本|智能体|多\s*Agent|LangGraph|RAG|重排|混合检索|共享状态与消息/i.test(name))
       return [1,'涉及模型或智能体工具链，接口和实践仍在变化，请对照实际版本核实。']
@@ -245,20 +298,24 @@ const OutlineEngine = (() => {
     '列表与字典的索引规则':['用三张订单卡片，对照讲解位置索引和字段名。','判断四种取值表达式的结果，标注越界或缺失的键。','订单卡片、代码演示、判断题'],
     '大模型的幻觉与证据':['把模型摘要拆成独立断言，与来源逐项连线。','区分有直接依据的结论、推测和虚构信息。','示例摘要、原文、证据标注表']
   }
-  function point(kind,name,exercise,context,scaffold){
+  function point(kind,name,exercise,context,scaffold,plan={}){
+    const {score=1,difficulty=1,target=1}=plan
     const skill=kind==='技能'
     const [trend,reason]=classify(name)
-    const result={kind,name,trend,reason,
+    const result={kind,name,trend,reason,score,difficulty,target,probe:plan.probe||exercise.replace(/。$/,'')+'。',
       teach:skill?'分步演示「'+name+'」，在关键步骤暂停，请学员预测结果。':'用'+context+'对照正反例，解释「'+name+'」的适用条件。',
       train:skill?(scaffold?'先照步骤单跟做，再撤掉提示。':'独立完成。')+exercise+'。':'围绕「'+name+'」给出两个新情境，请学员分类并解释依据。',
       material:skill?(scaffold?'操作录屏、分步任务单、练习样例':'实操任务书、独立练习样例、验收表'):'概念图、正反例对照课件、随堂判断题',
-      check:skill?'提交操作记录与结果，独立复现并解释一次差异。':'能准确区分两个情境，并说出判断条件。',
       prep:skill?'先实操一遍，保存示范结果并复现一个常见错误。':'查阅最新资料，准备一个准确的正例和反例。',
       readiness:trend===1?(skill?2:1):0}
     if(!skill&&Object.hasOwn(demonstrations,name)){
       const [teach,train,material]=demonstrations[name]
-      Object.assign(result,{teach,train,material,check:'不看讲义完成判断，并说明依据。'})
+      Object.assign(result,{teach,train,material})
     }
+    if(target===0)result.train=skill?'保留分步提示，逐步核对结果。'+result.probe:'对照概念图，从一组正反例中找出符合条件的例子。'
+    if(target===2)result.train+=skill?'更换情境后再试一次，说明需要调整的地方。':'对照实际案例说明判断依据。'
+    if(difficulty===2)result.teach+='先拆解易错步骤，再用反例检查理解。'
+    result.check=criterion(result)
     if(trend===1)result.prep=skill?'课前试做。'+exercise+'，保存样例和一次失败记录。':'核对「'+name+'」的最新说明，准备一个能说明边界的反例。'
     return result
   }
@@ -274,34 +331,48 @@ const OutlineEngine = (() => {
     })
     return true
   }
-  function generate(f,diagnosis,evidence){
-    const all=syllabus(f,evidence), total=minutes(f)
-    const short=total<90, gaps=diagnosis.filter(d=>d.score<2)
-    const foundation=gaps.some(d=>d.score===0)
-    const context=+f.age<2?'校园生活案例':+f.age===3?'岗位任务':'课程项目'
-    const rows=foundation?all:all.slice(1)
-    const n=Math.min(rows.length,total<30?1:short?2:total<180?3:total<300?4:total<480?5:6)
-    // Preserve the core application even for compressed courses.
-    const target=/MCP/i.test(f.topic)?3:/重排|混合检索/.test(f.topic)?4:/评估|评测/.test(f.topic)?5:
-      /Python|Java|Web/i.test(f.topic)&&/AI/i.test(f.topic)?4:/入门|基础/.test(f.topic)&&!libraries[1][0].test(f.topic)?1:3
-    const sequence=n<=rows.indexOf(all[target])?rows.slice(0,n-1).concat([all[target]]):rows.slice(0,n)
-    const chapters=sequence.map(([title,k,s,ex],i)=>{
-      const recovery=gaps.filter(d=>d.name===k||d.name===s)
-      const scaffold=+f.age<2||recovery.length>0||(+f.exp<2&&gaps.length>0)
-      const knowledge=point('知识',k,ex,context,scaffold),skill=point('技能',s,ex,context,scaffold)
-      if(+f.age<2)skill.train='拆成短轮次，两人轮流操作与讲解。'+skill.train
-      if(i===n-1&&f.goal)skill.check+=' 对照课程目标验收。'+f.goal
-      return {title,goal:ex+'。',weight:4+recovery.reduce((a,d)=>a+2-d.score,0)+(i===n-1?2:0),
-        points:[knowledge,skill]}
+  function weigh(chapters){
+    chapters.forEach((c,i)=>{
+      c.weight=2+(i===chapters.length-1?2:0)+c.points.reduce((n,p)=>
+        n+1+(2-(p.score??1))+(p.difficulty??1)+(p.target??1),0)
     })
-    // In short lessons include only prerequisite gaps relevant to the first steps.
-    for(const gap of gaps.slice(0,short?2:gaps.length).reverse()){
-      if(chapters.some(c=>c.points.some(p=>p.name===gap.name)))continue
-      chapters[0].points.unshift(point(gap.kind,gap.name,gap.probe.replace(/。$/,''),context,true))
-      chapters[0].weight++
+  }
+  function plannedPoint(d,f){
+    const context=+f.age<2?'校园生活案例':+f.age===3?'岗位任务':'课程项目'
+    const p=point(d.kind,d.name,(d.probe||'').replace(/。$/,''),context,+f.age<2||d.score<2,d)
+    if(+f.age<2&&p.kind==='技能')p.train='拆成短轮次，两人轮流操作与讲解。'+p.train
+    return p
+  }
+  // Only replace method text still equal to the automatically suggested text.
+  function updatePoint(p,d,f){
+    const before=p.target!=null?plannedPoint(p,f):null
+    Object.assign(p,{score:d.score,difficulty:d.difficulty,target:d.target,probe:d.probe})
+    if(before){
+      const after=plannedPoint(p,f)
+      for(const key of ['teach','train','material','check'])if(p[key]===before[key])p[key]=after[key]
     }
+    return p
+  }
+  function generate(f,diagnosis,evidence){
+    const rows=planRows(f,evidence), total=minutes(f)
+    const defaults=diagnose(f,evidence)
+    const chapters=rows.map(([title,k,s,ex],i)=>{
+      const points=[k,s].map((name,j)=>{
+        const base=defaults[i*2+j]
+        const d=diagnosis.find(x=>x.kind===base.kind&&x.name===name)??base
+        return plannedPoint({...base,...d},f)
+      })
+      return {title,goal:ex+'。',points}
+    })
+    // Familiar introductory material becomes a quick review, never discard a point.
+    if(chapters.length>1&&chapters[0].points.every(p=>p.score===2)){
+      const review=chapters.shift()
+      chapters[0].points.unshift(...review.points)
+    }
+    weigh(chapters)
     allocate(chapters,total)
     return chapters
   }
-  return {levels,ages,experience,minutes,parse,extract,aiUse,diagnose,generate,allocate,classify,point}
+  return {levels,ages,experience,minutes,parse,extract,aiUse,diagnose,generate,allocate,classify,point,
+    targets,difficulties,assessment,analyze,criterion,requirement,weigh,updatePoint}
 })()

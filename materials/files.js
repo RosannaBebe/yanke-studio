@@ -14,7 +14,7 @@ const MaterialFiles=(()=>{
     })
   }
   const by=(node,tag)=>Array.from(node.getElementsByTagNameNS('*',tag))
-  async function office(file,ext){
+  async function office(file,ext,keepRows){
     await library('jszip')
     const data=await JSZip.loadAsync(file)
     let budget=24000000
@@ -26,7 +26,16 @@ const MaterialFiles=(()=>{
       return doc
     }
     const paragraphs=doc=>by(doc,'p').map(p=>by(p,'t').map(t=>t.textContent).join('')).join('\n')
-    if(ext==='docx')return paragraphs(await xml('word/document.xml'))
+    if(ext==='docx'){
+      const doc=await xml('word/document.xml')
+      if(!keepRows)return paragraphs(doc)
+      // A table row is a single observation even when each cell has a paragraph.
+      return Array.from(by(doc,'body')[0].children,node=>{
+        if(node.localName==='tbl')return by(node,'tr').map(row=>
+          by(row,'tc').map(cell=>paragraphs(cell).replace(/\n/g,' ')).join('\t')).join('\n')
+        return by(node,'t').map(t=>t.textContent).join('')
+      }).join('\n')
+    }
     const paths=Object.keys(data.files).filter(path=>ext==='pptx'?/^ppt\/slides\/slide\d+\.xml$/.test(path):/^xl\/worksheets\/sheet\d+\.xml$/.test(path))
       .sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
     const strings=ext==='xlsx'&&data.file('xl/sharedStrings.xml')?by(await xml('xl/sharedStrings.xml'),'si').map(t=>t.textContent):[]
@@ -58,12 +67,12 @@ const MaterialFiles=(()=>{
     }finally{await task.destroy()}
     return text
   }
-  async function read(f){
+  async function read(f,keepRows){
     const ext=f.name.split('.').pop().toLowerCase()
     if(!accept.split(',').includes('.'+ext))throw Error('格式暂不支持，请另存为 DOCX、PPTX、XLSX、PDF 或粘贴文字')
     if(f.size>32*1024*1024)throw Error('文件超过 32 MB，请拆分或粘贴文字')
     let body
-    if(['docx','xlsx','pptx'].includes(ext))body=await office(f,ext)
+    if(['docx','xlsx','pptx'].includes(ext))body=await office(f,ext,keepRows)
     else if(ext==='pdf')body=await pdf(f)
     else {
       body=await f.slice(0,ext==='ipynb'?f.size:limit*4).text()
@@ -73,11 +82,11 @@ const MaterialFiles=(()=>{
     if(!body)throw Error('未提取到文字，扫描件请粘贴正文')
     return {name:f.name,body:body.slice(0,limit),cut:body.length>limit}
   }
-  async function readAll(files,room){
+  async function readAll(files,room,{keepRows=false}={}){
     const docs=[],warnings=[]
     for(const f of files){
       if(docs.length>=room){warnings.push('最多添加 '+maxDocs+' 份资料');break}
-      try{docs.push(await read(f))}
+      try{docs.push(await read(f,keepRows))}
       catch(e){
         const msg=/[\u4e00-\u9fff]/.test(e.message)?e.message:'无法提取文字，请检查格式或粘贴正文'
         warnings.push(f.name+' · '+msg)

@@ -38,14 +38,14 @@ const OutlineInterview=(()=>{
         '例如，18–22 岁的计算机专业学生']
       case 'goal':return ['学完这门课，学员要能做什么？',t.subject?'可以说一个最终要交付的项目，我会用它来安排实操。':'可以说一个要解决的问题，或一件能独立完成的事。',t.goals.map(goal=>[goal,{goal}]),'说说你期望的学习成果…']
       case 'level':return [t.subject?'学员的 '+t.subject+' 基础怎么样？':'学员对这个主题熟悉到什么程度？',
-        startPair?'学过什么、动手做过什么，都可以一起告诉我。':'我会根据他们的起点安排前测，避免重复讲解。',
+        startPair?'学过什么、动手做过什么，都可以一起告诉我。':'我会据此估计每个要点的学习难度。',
         startPair?[
           ['完全零基础，还没动手练过',{level:0,exp:0}],
           [t.skill,{level:t.skill.startsWith('会写')?2:1,exp:0,detail:t.skill}],
           ['能独立完成项目，有实战经验',{level:3,exp:3}]
         ]:choices(engine.levels,'level'),'例如，学过语法，跟着做过小练习']
       case 'exp':return ['他们之前动手做过什么？','有了实践经历，我就能判断哪些步骤需要带着做。',choices(['还没做过相关练习','跟着示例做过练习',t.practice,t.project],'exp'),'说说练习或项目经历…']
-      case 'age':return ['学员大概多大？','年龄用于选择案例和教学节奏，知识掌握程度会通过前测确认。',choices(engine.ages,'age'),'例如，18 到 22 岁，也可以说年龄不限']
+      case 'age':return ['学员大概多大？','年龄用于选择案例和教学节奏。你可以在下一步校正学员的当前基础。',choices(engine.ages,'age'),'例如，18 到 22 岁，也可以说年龄不限']
       case 'duration':return ['整门课程一共能安排多长时间？','我会按总时长分配章节。也可以告诉我上几周、每周几小时。',(long?[24,48,120]:[6,12,24]).map(n=>[n+' 小时',{duration:n,unit:60}]),'例如，8 周，每周 6 小时']
     }
   }
@@ -58,7 +58,7 @@ const OutlineInterview=(()=>{
       return {key:'ai',title:'课程里的 AI 用在哪里？',placeholder:'也可以直接说你希望怎么用 AI…',
         options:options.map((x,i)=>[i===2?'两者都要':x,{goal:goal+'，'+x}])}
     }
-    if(!key)return {key:'done',options:[],title:'课程信息已齐，准备好做学情诊断了。',placeholder:'还想调整什么？例如，改为 32 课时'}
+    if(!key)return {key:'done',options:[],title:'课程信息已齐，可以确认教学起点了。',placeholder:'还想调整什么？例如，改为 32 课时'}
     const [title,hint,options,placeholder]=question(s.profile,key)
     return {key,title,hint,options,placeholder}
   }
