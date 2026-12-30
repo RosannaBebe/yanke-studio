@@ -574,8 +574,8 @@ const CoursePlan = (() => {
       ${input('syComment','审核意见（退回时必填）','',4)}<div class="row wrap mt">
       ${canJudge(false)?button('退回修改','decide(false)','','btn'):''}
       ${canJudge(true)?button('通过大纲','decide(true)','check','primary'):''}</div></section>`
-    else if(produced)action=`<section class="panel sy-box">${title('大纲已通过','当前为定稿记录，课堂活动可在项目中维护。')}${btn('返回课程项目',`openProject(${pid},0,1)`,'chev','primary')}</section>`
-    else if(accepted)action=`<section class="panel sy-box">${title('大纲已通过',canPrepare?(todo(s).length?'请先完成 '+todo(s).length+' 项教师研习。':'可将章节和教授与训练方式转为课堂活动。'):'等待研发老师继续教学设计。')}
+    else if(produced)action=`<section class="panel sy-box">${title('大纲已通过','当前为定稿记录，可在项目中继续制作课程材料。')}${btn('返回课程项目',`openProject(${pid},0,1)`,'chev','primary')}</section>`
+    else if(accepted)action=`<section class="panel sy-box">${title('大纲已通过',canPrepare?(todo(s).length?'请先完成 '+todo(s).length+' 项教师研习。':'接下来可以按大纲制作课程介绍、导学课和第一节课的材料。'):'等待研发老师继续教学设计。')}
       ${canPrepare?`<div class="row wrap">${button(todo(s).length?'继续研习':'回顾研习','studyStep(3)','book',todo(s).length?'primary':'btn')}
         ${todo(s).length?'':button('进入教学设计','produce()','chev','primary')}</div>`:swapButton()}</section>`
     else if(s.phase==='review')action=`<section class="panel sy-box">${title('等待教学质量组审核','本轮大纲已锁定。可在此浏览器切换角色，模拟上级审核。')}${swapButton()}</section>`
@@ -615,7 +615,8 @@ const CoursePlan = (() => {
     s.phase='production'
     StudioHome.edited(p,0)
     note('已按通过的大纲生成 '+activities.length+' 项课堂活动')
-    openProject(p.id,0,1)
+    if(CourseDesign.eligible(p))CourseDesign.open(p)
+    else openProject(p.id,0,1)
   }
   return {start,open,pending,statusLabel,screen,capture,sources,reply,later,undoReply,reparse,diagnose,guide,explain,adjust,resetPlan,survey,back,generate,...studio,
     pointForm,pointSave,suggest,remove,finish,...studyUI,message,confirmSubmit,submit,history,swap,decide,produce}

@@ -139,6 +139,7 @@ function includeCreated(k,id){
 }
 function deny(){toast('当前角色无此权限，或内容不在授权范围内')}
 function permittedRoute(n){
+  if(n===16)return CourseDesign.allowed()
   if(n===15)return IntroStudio.allowed()
   if(n===14)return SlideStudio.allowed()
   if(n===13)return canAccessProject(pro())&&!!pro()?.kit&&can('docs')&&can('activities')&&can('outline')

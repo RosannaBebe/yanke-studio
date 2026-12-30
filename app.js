@@ -38,7 +38,7 @@ let state;try{state=JSON.parse(localStorage.getItem(storeKey))}catch{}
 if(!state){state=fresh();seedData()}
 let role=0,page=0,pid=0,idx=9,step=0,personal=false,expanded=new Set([2]),filter='',metric=0,days=7,view='全部',slide=0,feedbackId,press,waiter,toastTimer,scrollY0=0
 const pro=()=>state.projs[pid],hist=(p=pro())=>p.hist.at(-1),v=n=>'V'+(n/10).toFixed(1),get=(p,i)=>personalCopies(p)[i]?.u||hist(p).units[i],unit=()=>personal?get(pro(),idx):pro().units[idx],statusColor={'审核中':'indigo','复审中':'purple','待修改':'orange','研发中':'','已上线':'green'},locked=p=>['审核中','复审中'].includes(p.status),canedit=(k=tabKey(step))=>allowProjectAction(k)
-function save(){if(pendingStudioState){toast('另一标签页有更新，本次修改未保存，请返回工作台后重试');return}try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{toast('本地存储空间不足，变更仅本次有效')}}
+function save(){if(pendingStudioState){toast('另一标签页有更新，本次修改未保存，请返回工作台后重试');return}try{localStorage.setItem(storeKey,JSON.stringify(state));return true}catch{toast('本地存储空间不足，变更仅本次有效');return false}}
 function note(msg,p=pro()){p.log.push({msg,when:time()});save()}
 function toast(t){$('#toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',3000)}
 function closeModal(){clearTimeout(waiter);$('#modal').close();$('#modal').replaceChildren();clearMedia()}
@@ -75,6 +75,8 @@ function nav(){
  document.body.classList.toggle('studio-home',home)
  document.body.classList.toggle('slide-studio',page===14)
  document.body.classList.toggle('intro-studio',page===15)
+ document.body.classList.toggle('course-design',page===16)
+ if(page===16){$('#nav').innerHTML=CourseDesign.header();return}
  if(page===15){$('#nav').innerHTML=IntroStudio.header();return}
  if(page===14){$('#nav').innerHTML=SlideStudio.header();return}
  if(home){$('#nav').innerHTML=StudioHome.header();return}
@@ -117,8 +119,8 @@ function nav(){
  $('.nav-scroll').scrollTop=oldY
  syncNavToggle()
 }
-function go(n){if(n!==-1&&!permittedRoute(n))return deny();if(page===5&&n!==5&&!leavePermissions())return;if(page===12)CoursePlan.leave();if(page===14&&n!==14)SlideStudio.leave();if(page===15&&n!==15)IntroStudio.leave();page=n;personal=false;filter='';view='全部';closeModal();document.body.classList.remove('mobile');render();window.scrollTo(0,0)}
-function render(){refreshStudioState();if(!permittedRoute(page))page=firstMenu();nav();$('#main').innerHTML=`<div class="shell">${roleBanner()}${page===-1?noAccess():page==0?dashboard():page==1?projects():page===15?IntroStudio.screen():page===14?SlideStudio.screen():page===13?MaterialStudio.screen():page===12?CoursePlan.screen():page===7?wizard():page===5?permissions():page===6?editor():page===9?agentManager():page===10?memoryManager():page===11?resourceCenter():library()}</div>`;if(page===5)syncMixed();if($('#chart'))chart();if($('#tree')){$('#tree').scrollTop=scrollY0}}
+function go(n){if(n!==-1&&!permittedRoute(n))return deny();if(page===5&&n!==5&&!leavePermissions())return;if(page===12)CoursePlan.leave();if(page===14&&n!==14)SlideStudio.leave();if(page===15&&n!==15)IntroStudio.leave();if(page===16&&n!==16)CourseDesign.leave();page=n;personal=false;filter='';view='全部';closeModal();document.body.classList.remove('mobile');render();window.scrollTo(0,0)}
+function render(){refreshStudioState();if(!permittedRoute(page))page=firstMenu();nav();$('#main').innerHTML=`<div class="shell">${roleBanner()}${page===-1?noAccess():page==0?dashboard():page==1?projects():page===16?CourseDesign.screen():page===15?IntroStudio.screen():page===14?SlideStudio.screen():page===13?MaterialStudio.screen():page===12?CoursePlan.screen():page===7?wizard():page===5?permissions():page===6?editor():page===9?agentManager():page===10?memoryManager():page===11?resourceCenter():library()}</div>`;if(page===5)syncMixed();if($('#chart'))chart();if($('#tree')){$('#tree').scrollTop=scrollY0}}
 function switcher(){showSwitcher()}
 function guide(){modal('星知Studio 演示指南',`<div class="stack"><div class="notice">项目 Project 下有多个模块 Module，每个模块包含课程 Course。课程按顺序组织课堂活动 Activity。每项活动可挂载课件、试卷等教学资料 SCO，由图文、视频、脚本、试题等素材组成。</div><p><b>1　研究员</b>　直接告诉星知想做什么，例如「用一页 PPT 讲清 Python 列表」。可下载单份材料，也可以从主题生成大纲，或上传大纲制作整套材料。点击课程名继续编辑，展开文件夹查看资料。在课程项目中也可以新建方案。也可以打开待修改项目，处理意见再提交。</p><p><b>2　质评老师</b>　点击右上角头像切换角色。大纲审核通过后，研发老师可继续教学设计。进入成课待审项目，选中具体课程，检查内容和材料，退回或复核发布。</p><p><b>3　讲师</b>　从已发布基础版按课程备课。保存个人改动，演示授课或反馈。若基础版更新，可比较和选择更新项。</p><p><b>4　Agent 和资源</b>　在「Agent 构建」维护制课方式和指令，在「Memory 管理」给各个 Agent 补充记忆。制课时可选用 Agent，在方案预览核对引用内容。「课程资源」可跨库查找、归类和追踪引用。</p><p><b>5　角色权限</b>　创建角色后勾选可见页面、操作和数据范围。保存后可预览，也可以在切换角色时选择成员。平台管理员保留全部管理权限。</p><div class="notice">《AI应用与智能体开发》V6.0 的大纲取自你提供的 PDF 第 4–45 页。V5.9、其他课程、角色、行业动态、数据及流程均为模拟。AI 使用本地模板，未接入在线模型、招聘平台或真实权限系统。数据仅存本浏览器。</div></div>`,btn('切换角色','switcher()','swap','primary'))}
 function resetDemo(){if(!can(5,'configure')||permissionUI.back)return deny();modal('恢复初始演示？','将清除本浏览器内此次演示的项目修改、评审、资源、备课记录、Agent 配置与 Memory。',cancel()+btn('确认重置',`mediaStore('clear').catch(()=>{});resetAgents();StudioHome.clear();state=fresh();seedData();initPermissions();go(0);toast('已恢复演示数据')`,'','danger'))}
@@ -187,7 +189,7 @@ function tabs(i){if(!allowedSteps().includes(i))return deny();scrollY0=$('#tree'
 function editor(){
 let p=pro(),u=unit(),r=ref(),active=canedit('outline'),issues=can('review')?p.issues.filter(x=>!x.done):[],stage=personal?['备课内容','教学活动','教学素材','课堂反馈']:flow
 let header=`<div class="between wrap pagehead"><div class="row">${cover(p)}<div class="grow"><div class="row wrap"><h1>${esc(p.name)}</h1>${pill(v(getVersion()))}${personal?pill(who()?'个人版':'基础版','indigo'):status(p)}</div><div class="inline meta mt5 wrap">${p.gs.length} 个模块　${p.gs.reduce((n,g)=>n+g.days,0)} 天　${p.units.length} 门课程　${can('outline')?btn(p.kit?'确认的大纲':p.syllabus?'已审大纲':'项目简报','brief()','file','text sm'):''}</div></div></div>
-<div class="row wrap">${p.kit&&!personal&&can('outline')&&can('activities')&&can('docs')?btn('教学材料包',`MaterialStudio.open(${p.id},${idx})`,'folder','gentle'):''}${projectControls(p)}</div></div>`
+<div class="row wrap">${!personal&&CourseDesign.eligible(p)?btn('进入教学设计','CourseDesign.open(pro())','ppt','primary'):''}${p.kit&&!personal&&can('outline')&&can('activities')&&can('docs')?btn('教学材料包',`MaterialStudio.open(${p.id},${idx})`,'folder','gentle'):''}${projectControls(p)}</div></div>`
 let side=`<div class="panel outline"><div class="between"><h2>${can('outline')?'课程大纲':'课程目录'}</h2>${ic('list','展开或收起全部',`expanded=expanded.size===pro().gs.length?new Set():new Set(pro().gs.map((g,i)=>i));$('#tree').innerHTML=outlineHTML()`)}</div><input type="search" aria-label="搜索章节" placeholder="${can('outline')?'搜索章节、知识点':'搜索课程名称'}" value="${esc(filter)}" oninput="filter=this.value;$('#tree').innerHTML=outlineHTML()"><div id="tree">${outlineHTML()}</div></div>`
 let lead=`<div class="between wrap"><div class="grow"><div class="meta">第${CNS[r.g]}模块　/　${esc(group().title)}　/　${num(r.j+1)}</div><h2 class="lesson">${esc(u.title)}${u.title==='RAG'?' <span class="muted">检索增强生成</span>':''}</h2></div><div class="row wrap">${active?btn('编辑课程','editUnit()','pen','btn compact') :''}${['outline','activities','docs'].some(k=>canedit(k))?btn('AI 助手','agent()','spark','gentle compact'):''}</div></div>`
 let tip=personal&&!can('teaching','prepare')?'':personal?`<div class="notice between wrap mb"><span>${!who()?'当前为基础版。创建个人版后可自由修改本课程。':who().ver!==hist(p).ver?'基础版已更新，请核对差异后同步。':'已保存个人版，修改仅对你可见。'}</span>${!who()?btn('创建个人版','createOwn()','plus','primary compact'):who().ver!==hist(p).ver?btn('对比更新','syncOwn()','swap','primary compact'):btn('备课笔记','editNotes()','pen','btn compact')}</div>`:issues.length&&step!==3?`<div class="notice between wrap mb"><span>${issues.length} 条评审意见待处理，涉及${[...new Set(issues.map(x=>p.units[x.i].title))].map(esc).join('、')}。</span>${btn('查看意见','tabs(3)','','text')}</div>`:''
@@ -257,7 +259,7 @@ function fileFB(){if(!can('teaching','post'))return deny();if(!val('group')||!va
 
 function searchAll(){modal('搜索课程与资源','<input id="query" type="search" placeholder="输入课程名、技术点、素材名" aria-label="全局搜索" oninput="findResults()"><div id="results"></div>','',650);$('#query').focus();findResults()}
 function findResults(){let q=val('query').toLowerCase();let rows=[];permittedProjects().forEach(p=>{if(!mayOpenProject())return;if(p.name.toLowerCase().includes(q))rows.push([p.name,'课程项目',`openProject(${p.id})`]);if(q&&can('outline'))(role===2?hist(p).units:p.units).forEach((u,i)=>{if((u.title+' '+u.pts.join(' ')).toLowerCase().includes(q))rows.push([u.title,p.name,`openProject(${p.id},${i})`])})});if(q)state.lib.forEach((a,i)=>{if(permittedAsset(a)&&(a.name+a.body).toLowerCase().includes(q))rows.push([a.name,slides[a.kind],`go(${a.kind===6?8:2+Math.min(2,a.kind)});resource(${i},true)`])});$('#results').innerHTML=rows.map(([name,desc,fn])=>`<button class="hot" onclick="${fn}"><div class="grow">${esc(name)}<small>${esc(desc)}</small></div>${I('chev')}</button>`).join('')||empty('没有匹配项')}
-document.addEventListener('keydown',e=>{if(page!==14&&page!==15&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#modal').open){e.preventDefault();searchAll()}})
+document.addEventListener('keydown',e=>{if(page!==14&&page!==15&&page!==16&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#modal').open){e.preventDefault();searchAll()}})
 
 
 function cockpit(){
@@ -481,7 +483,7 @@ function syncLesson(u,f){let base=activities(u);u.activities=base.length>=4?make
 function aiResource(k){let a=activities(),s={kind:k===1?6:k===0?0:7,name:unit().title+' · '+slides[k],body:k===0?val('preview'):'',parts:[k===1?question(unit().title+' 随堂测验',val('preview')):{name:slides[k],kind:k===0?2:k,body:val('preview')}]}
  let j=a.findIndex(x=>k===1?['考试','练习'].includes(x.type):x.type==='直播课程');a[Math.max(0,j)].sco.push(s);unit().activities=a}
 function materialHub(){let a=activities()
- return `<div class="notice mt">每项课堂活动挂载教学资料（SCO）。试卷由试题组成，课件和讲义由文字、图片、视频等素材组成。编辑副本不会改动公共库。</div>`+a.map((x,i)=>`<div class="between mt mb"><h3>${num(i+1)}　${esc(x.name)}　${pill(x.type)}</h3>${canedit()?btn('组装资料',`mountSCO(${i})`,'plus','text'):''}</div><div class="spread">`+x.sco.map((s,j)=>`<button class="blank asset" onclick="showSCO(${i},${j})">${badge(s.kind===6?1:s.kind===0?0:2)}<span class="grow">${esc(s.name)}<small>${scoType(s.kind)}　${s.parts.length} ${s.kind===6?'题':'份素材'}</small></span>${I('chev',14)}</button>`).join('')+'</div>').join('')}
+ return CourseDesign.materials()+`<div class="notice mt">每项课堂活动挂载教学资料（SCO）。试卷由试题组成，课件和讲义由文字、图片、视频等素材组成。编辑副本不会改动公共库。</div>`+a.map((x,i)=>`<div class="between mt mb"><h3>${num(i+1)}　${esc(x.name)}　${pill(x.type)}</h3>${canedit()?btn('组装资料',`mountSCO(${i})`,'plus','text'):''}</div><div class="spread">`+x.sco.map((s,j)=>`<button class="blank asset" onclick="showSCO(${i},${j})">${badge(s.kind===6?1:s.kind===0?0:2)}<span class="grow">${esc(s.name)}<small>${scoType(s.kind)}　${s.parts.length} ${s.kind===6?'题':'份素材'}</small></span>${I('chev',14)}</button>`).join('')+'</div>').join('')}
 function addToLibrary(s){let a=copy(s);a.id=newId();a.src=actorName();a.owner=accountId;includeCreated(resourcePage(a),a.id);state.lib.unshift(a)}
 function useSCO(i,j){if(!can('docs')||!can(resourcePage(activities()[i].sco[j]),'create'))return deny();addToLibrary(activities()[i].sco[j]);save();closeModal();toast('已存入公共库')}
 function lessonSlide(u){
@@ -500,8 +502,8 @@ function showBriefExtra(p){return p.brief?`<h3 class="mt">制课方式　${ways[
 initPermissions()
 if(new URLSearchParams(location.search).get('demo')==='new'&&roleById(0)?.members.includes(4))setRole(0,4)
 function routeDraft(){
-  if(IntroStudio.route()||SlideStudio.route())return true
-  if(page===15)go(0)
+  if(CourseDesign.route()||IntroStudio.route()||SlideStudio.route())return true
+  if(page===15||page===16)go(0)
   return false
 }
 if(location.hash==='#permissions'&&can(5))page=5

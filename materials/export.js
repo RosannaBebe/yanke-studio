@@ -39,7 +39,20 @@ const MaterialExport=(()=>{
     const para=(text,size=23,color='263755',bold=false,before=0)=>`<w:p><w:pPr>${bold?'<w:keepNext/>':''}<w:spacing w:before="${before}" w:after="110" w:line="380" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Microsoft YaHei"/>${bold?'<w:b/>':''}<w:color w:val="${color}"/><w:sz w:val="${size}"/></w:rPr><w:t xml:space="preserve">${xml(text)}</w:t></w:r></w:p>`
     zip.file('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
     zip.file('_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
-    const body=para(stamp+'     /     '+file.title+(pack.duration?'     /     '+pack.duration:pack.minutes?'     /     '+pack.minutes+' 分钟':''),20,'405AF3',true)+para(pack.name,38,'182746',true,120)+file.blocks.map(([h,b],i)=>para(num(i+1)+'    '+h,27,'294DC0',true,210)+b.split('\n').map(line=>para(line)).join('')).join('')
+    function handout([title,body,kind,value]){
+      const head=para(title,28,'182746',true,200)
+      const prose=body.split('\n').map(line=>para(line)).join('')
+      if(!value)return head+prose
+      if(kind==='table'){
+        const rows=value.split('\n').map(line=>line.split('|'))
+        const cols=Math.max(...rows.map(row=>row.length))
+        const w=Math.floor(9300/cols)
+        return head+prose+`<w:tbl><w:tblPr><w:tblW w:w="9300" w:type="dxa"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${w}"/>`.repeat(cols)}</w:tblGrid>${rows.map((row,i)=>`<w:tr>${Array.from({length:cols},(_,j)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:shd w:fill="${i?'F4F7FB':'DFE8FA'}"/></w:tcPr>${para(row[j]?.trim()||'',21,'244374',!i)}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`
+      }
+      return head+prose+value.split('\n').map(line=>para(line,19,'163D6B')
+        .replace('Arial','Consolas').replace('<w:spacing','<w:shd w:fill="F2F5FB"/><w:spacing').replace('110" w:line="380','0" w:line="290')).join('')
+    }
+    const body=para(stamp+'     /     '+file.title+(pack.duration?'     /     '+pack.duration:pack.minutes?'     /     '+pack.minutes+' 分钟':''),20,'405AF3',true)+para(pack.name,38,'182746',true,120)+(file.design?file.blocks.map(handout).join(''):file.blocks.map(([h,b],i)=>para(num(i+1)+'    '+h,27,'294DC0',true,210)+b.split('\n').map(line=>para(line)).join('')).join(''))
     zip.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1120" w:right="1270" w:bottom="1120" w:left="1270"/></w:sectPr></w:body></w:document>`)
     return zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})
   }

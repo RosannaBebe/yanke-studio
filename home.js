@@ -212,7 +212,7 @@ const StudioHome = (() => {
       .map(([icon,label],k)=>(k===0?can('outline'):can('docs'))?btn(label,`StudioHome.openPart(${id},${i},${k})`,icon,''):'').join('')
     const kit=state.projs[id].kit&&can('docs')&&can('activities')&&can('outline')
     return `<div class="home-folder">
-      <div class="home-row"><button class="home-open" onclick="${kit?`MaterialStudio.open(${id},${i})`:`openProject(${id},${i})`}">${folderArt(color)}<span>${name}</span></button>
+      <div class="home-row"><button class="home-open" onclick="${kit?`MaterialStudio.open(${id},${i})`:CourseDesign.eligible(state.projs[id])?`CourseDesign.open(state.projs[${id}])`:`openProject(${id},${i})`}">${folderArt(color)}<span>${name}</span></button>
       <time datetime="${new Date(at).toISOString()}">${since(at)}</time>
       ${links?`<button class="home-expand" aria-label="展开或收起${name}的资料" aria-expanded="false" aria-controls="folder${color}" onclick="StudioHome.toggle(this)">${I('down',17)}</button>`:''}</div>
       <div class="home-parts" id="folder${color}" hidden>${links}</div>
@@ -238,6 +238,10 @@ const StudioHome = (() => {
   function openPart(id,i,k){
     const p=state.projs[id]
     if(!active()||!canAccessProject(p)||!can(k?'docs':'outline'))return deny()
+    if(CourseDesign.eligible(p)&&[1,2].includes(k)){
+      if(CourseDesign.open(p))CourseDesign.select(k===2?3:p.units[0].design.work[2].length?2:1)
+      return
+    }
     if(!k)return openProject(id,i)
     const u=p.units[i]
     const docs=activities(u).flatMap((a,ai)=>a.sco.map((s,j)=>({s,ai,j})))

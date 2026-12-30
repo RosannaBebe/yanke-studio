@@ -40,6 +40,7 @@ const SlideLayout=(()=>{
     }
   }
   function layout(file,i){
+    if(file.design)return DesignSlides.layout(file,i,sizeFor)
     const [,accent,tint,ink,light]=themes[file.theme||0]
     const [title,body,phase,demo]=file.blocks[i]
     const items=[]
@@ -93,6 +94,7 @@ const SlideLayout=(()=>{
     return items
   }
   function paint(slide,file,i){
+    if(file.design&&file.blocks[i][4])slide.addNotes(file.blocks[i][4])
     for(const item of layout(file,i)){
       const {x,y,w,h,color,shape,value,size,bold,center,mono}=item
       const frame={x:x/96,y:y/96,w:w/96,h:h/96}
@@ -102,5 +104,5 @@ const SlideLayout=(()=>{
         lineSpacingMultiple:1.1,fit:'shrink',wrap:true})
     }
   }
-  return {prepare,layout,paint,themes,diagramFor}
+  return {prepare,layout,paint,themes,diagramFor,sizeFor}
 })()
