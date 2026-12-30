@@ -176,7 +176,7 @@ function createOutlineEditor({current,editor,options,button,title,bar,summary,ma
         ${active&&!job.follow?button('跟随进度','follow()','','text sm'):''}</div>`:''
     return `<div class="sy-columns sy-outline">${tree(s,next)}
       <div class="sy-side">${content(s)}${progress}</div></div>
-      ${bar('back(1)','研习与定稿',next?'':'finish()','chev',next?'完成全部课节后可进入研习与定稿':'全部课节已设计完成')}`
+      ${bar('back(1)','新知新技扫描',next?'':'finish()','chev',next?'完成全部课节后可进入新知新技扫描':'全部课节已设计完成')}`
   }
   function outline(s){
     for(const c of s.chapters)model.seed(c)

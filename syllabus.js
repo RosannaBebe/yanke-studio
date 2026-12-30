@@ -2,10 +2,9 @@
 // converted into editable activities. Course publication remains a separate review.
 const CoursePlan = (() => {
   const engine=OutlineEngine
-  const steps=['学员画像','教学起点','大纲编排','研习与定稿','大纲审核']
+  const steps=['学员画像','教学起点','大纲编排','新知新技扫描','大纲审核']
   const scores=['未掌握','需引导','已掌握']
   const trends=['常规','新兴','未判断是否新兴']
-  const readiness=['无需预习','需先学习','需先操练','已掌握','已完成研习']
   const methods={teach:'教授方式',train:'训练方式',material:'建议材料',check:'验收标准'}
   const current=()=>pro()?.syllabus
   const statusLabel=p=>({draft:'大纲草稿',returned:'大纲待修改',review:'大纲'+p.status,approved:'大纲已通过',production:'大纲已通过'})[p.syllabus.phase]
@@ -20,7 +19,6 @@ const CoursePlan = (() => {
   const button=(label,action,icon='',style='btn')=>btn(label,'CoursePlan.'+action,icon,style)
   const title=(label,meta='',action='')=>`<div class="sy-title"><div><h2>${esc(label)}</h2>${meta?`<p>${esc(meta)}</p>`:''}</div>${action}</div>`
   const options=(arr,i)=>arr.map((label,k)=>`<option value="${k}" ${+i===k?'selected':''}>${esc(label)}</option>`).join('')
-  const tag=p=>p.trend===1?pill('新兴'+p.kind,'purple'):pill(p.kind+'点',p.kind==='技能'?'green':'indigo')
   const mark=()=>{StudioHome.edited(pro(),0);save()}
   const refresh=()=>{closeModal();render();window.scrollTo(0,0)}
   function start(request,evidence){
@@ -45,7 +43,9 @@ const CoursePlan = (() => {
     return `<div class="sy-bar">${back?button('上一步',back):btn('返回项目','go(1)')}<span>${esc(hint)}</span>${action?button(label,action,icon,'primary'):''}</div>`
   }
   function screen(){
-    const s=current(),editing=editor(),n=editing?s.step:4
+    const s=current(),editing=editor()
+    const studying=s.phase==='approved'&&can('outline','edit')&&s.step===3
+    const n=editing||studying?s.step:4
     const statusText=statusLabel(pro())
     return `<div class="sy">
       <div class="sy-head"><div class="row wrap"><h1>${editing?'生成课程大纲':s.phase==='review'?'课程大纲审核':'课程大纲'}</h1>
@@ -53,7 +53,7 @@ const CoursePlan = (() => {
       <span class="sy-save">${I('spark',16)} 星知 Agent · 本地模拟${editing?'　草稿自动保存在此浏览器':''}</span></div>
       <ol class="sy-steps">${steps.map((x,i)=>`<li class="${i===n?'now':i<n?'past':''}" ${i===n?'aria-current="step"':''}><button ${i<n&&editing?`onclick="CoursePlan.back(${i})"`:'disabled'}><i>${i<n?I('check',15):i+1}</i>${x}</button></li>`).join('')}</ol>
       ${s.phase==='returned'&&can('review')?`<div class="sy-alert"><b>第 ${s.rounds.length} 轮退回意见</b>　${esc(s.rounds.at(-1).comment)} ${button('查看送审稿',`history(${s.rounds.length-1})`,'','text')}</div>`:''}
-      ${[profile,diagnosis,outline,finalize,review][n](s)}</div>`
+      ${[profile,diagnosis,outline,studyUI.scan,review][n](s)}</div>`
   }
   const interview=OutlineInterview
   function profile(s){
@@ -407,8 +407,7 @@ const CoursePlan = (() => {
   function pointView(p,i,j,edit){
     return `<article class="sy-point"><div class="sy-title"><div class="row wrap">${pill(p.kind+'点',p.kind==='知识'?'indigo':'green')}<h3>${esc(p.name)}</h3></div>
       ${edit?`<div class="row">${button('编辑',`pointForm(${i},${j})`,'pen','text sm')}${ic('trash','删除要点',`CoursePlan.remove(${i},${j})`)}</div>`:''}</div>
-      <dl>${p.target!=null?`<dt>学习要求</dt><dd>${engine.requirement(p)}</dd>`:''}${Object.entries(methods).map(([k,label])=>`<dt>${label}</dt><dd>${esc(p[k])}</dd>`).join('')}</dl>
-      ${!edit&&[1,2].includes(p.readiness)?`<p class="sy-reason">${readiness[p.readiness]} · ${esc(p.prep)}</p>`:''}</article>`
+      <dl>${p.target!=null?`<dt>学习要求</dt><dd>${engine.requirement(p)}</dd>`:''}${Object.entries(methods).map(([k,label])=>`<dt>${label}</dt><dd>${esc(p[k])}</dd>`).join('')}</dl></article>`
   }
   const canEditPoint=i=>editor()&&current().step===2&&current().designMode&&!studio.running(current())&&
     current().selected?.i===i&&current().chapters[i].lessons[current().selected.j]?.design
@@ -485,18 +484,7 @@ const CoursePlan = (() => {
     if(!editor()||current().step!==2||!current().designMode||!valid(current()))return
     current().step=3;mark();refresh()
   }
-  function preparation(s,approved=false){
-    const list=allPoints(s),fresh=list.filter(({p})=>p.trend===1)
-    const rows=list.slice().sort((a,b)=>Number(b.p.trend===1)-Number(a.p.trend===1))
-    return `<section class="panel sy-box">${title('教师研习清单',`新兴知识 ${fresh.filter(x=>x.p.kind==='知识').length} 项 · 新兴技能 ${fresh.filter(x=>x.p.kind==='技能').length} 项`,pill('待研习 '+todo(s).length+' 项',todo(s).length?'orange':'green'))}
-      <p>${approved?'完成已计划的学习和操练，或根据已有经验调整判断，再进入教学设计。':'新兴标记提醒你关注可能变化的技术。请按自己的熟悉程度调整。选为「需先学习」或「需先操练」的内容，可在审核通过后完成。'}</p>
-      ${rows.map(({p,i,j})=>`<div class="sy-prep"><div><div class="row wrap">${tag(p)} <b>${esc(p.name)}</b><small>第 ${i+1} 章</small></div><p>${p.trend===1?esc(p.reason)+' ':''}${esc(p.prep)}</p></div>
-      <select aria-label="${esc(p.name)}的研习判断" onchange="CoursePlan.prepare(${i},${j},+this.value)">${options(readiness,p.readiness)}</select></div>`).join('')}</section>`
-  }
-  function prepare(i,j,value){
-    if(!editor()&&!(accessible()&&current().phase==='approved'&&can('outline','edit')))return deny()
-    current().confirmed=false;current().chapters[i].points[j].readiness=value;mark();render()
-  }
+  const studyUI=createTeacherStudy({current,allPoints,editor,accessible,mark,refresh,button,title,bar,summary})
 
   function chapterPreview(c,i){
     const t=`第 ${i+1} 章　${esc(c.title)} <small>${c.mins} 分钟${c.lessons?' · '+c.lessons.length+' 节':''}</small>`
@@ -513,28 +501,35 @@ const CoursePlan = (() => {
       ${s.chapters.map(chapterPreview).join('')}
       </section>`
   }
-  function finalize(s){
-    return `${summary(s.profile)}<div class="sy-columns"><div class="sy-side">${preparation(s)}${documentView(s)}</div>
-      <div class="sy-side"><section class="panel sy-box">${title('研发团队定稿','送审后锁定当轮大纲，退回后可修改并重新提交。')}
-        <div class="sy-team">${I('shield',20)} <div><b>教学质量组</b><small>上级审核团队 · 模拟流转</small></div></div>
-        <label class="field" for="syMessage">${s.rounds.length?'本轮修改说明':'送审说明（选填）'}</label>
-        <textarea id="syMessage" rows="4" oninput="CoursePlan.message(this.value)" placeholder="${s.rounds.length?'说明如何处理了退回意见':'请审核团队重点关注哪些部分？'}">${esc(s.message)}</textarea>
-        <label class="sy-check"><input type="checkbox" id="syConfirm" ${s.confirmed?'checked':''} onchange="CoursePlan.confirmTeam(this.checked)">我已和研发团队核对教学起点、结课要求、课时与训练方式，确认大纲定稿。</label>
-        ${can('review','submit')?button(s.rounds.length?'提交大纲复审':'提交大纲审核','submit()','send','primary'):'当前角色没有提交评审权限'}
-      </section>${rounds(s)}</div></div>
-      ${bar('back(2)','预览送审稿','preview()','book')}`
+  function reviewDraft(s){
+    const resubmit=s.rounds.length>0,submitter=can('review','submit')
+    return `<div class="sy-side">
+      <div class="notice">请与研发团队核对章节、课时和训练安排。确认后，将这版大纲交给教学质量组审核。</div>
+      ${documentView(s)}${rounds(s)}</div>
+      ${bar('back(3)',resubmit?'提交大纲复审':'提交大纲审核',submitter?'confirmSubmit()':'','send',submitter?'':'当前角色没有提交审核权限')}`
   }
-  function preview(){
-    if(editor())modal('大纲预览',`<div class="sy">${documentView(current())}</div>`,'',800)
+  function canSubmit(){
+    return editor()&&can('review','submit')&&current().step===4&&!pendingStudioState
   }
-  function message(value){if(editor()){current().message=value;save()}}
-  function confirmTeam(value){if(editor()){current().confirmed=value;save()}}
-  function submit(){
-    if(!editor()||!can('review','submit')||current().step!==3)return deny()
+  function confirmSubmit(){
+    if(!canSubmit())return deny()
     const s=current()
     if(!valid(s))return
-    if(s.rounds.length&&!s.message?.trim()){$('#syMessage').focus();return toast('请说明如何处理上一轮退回意见')}
-    if(!s.confirmed){$('#syConfirm').focus();return toast('请先与研发团队确认大纲定稿')}
+    modal('确认送审',`<p>请确认研发团队已定稿。提交后，本轮大纲将锁定，退回后可以修改并重新提交。</p>
+      <small>此处在本浏览器内模拟教学质量组审核，不会发送外部通知。</small>
+      <label class="field" for="syMessage">${s.rounds.length?'本轮修改说明':'送审说明（选填）'}</label>
+      <textarea id="syMessage" rows="3" oninput="CoursePlan.message(this.value)" placeholder="${s.rounds.length?'说明如何处理了退回意见':'希望审核团队重点关注哪些部分？'}">${esc(s.message)}</textarea>
+      <p role="alert" id="syMessageError"></p>`,cancel()+button('确认定稿并提交','submit()','send','primary'))
+  }
+  function message(value){if(canSubmit()){current().message=value;save()}}
+  function submit(){
+    if(!canSubmit()||!$('#modal[open] #syMessage'))return deny()
+    const s=current()
+    if(!valid(s))return
+    if(s.rounds.length&&!s.message?.trim()){
+      $('#syMessageError').textContent='请说明如何处理上一轮退回意见'
+      $('#syMessage').focus();return
+    }
     const {profile,diagnosis,chapters}=s
     s.rounds.push({sender:accountId,author:actorName(),at:time(),message:s.message||'',snapshot:copy({profile,diagnosis,chapters})})
     s.phase='review';s.message='';s.confirmed=false
@@ -570,6 +565,7 @@ const CoursePlan = (() => {
     else go(firstMenu())
   }
   function review(s){
+    if(editor())return reviewDraft(s)
     const judge=canJudge(true)||canJudge(false),accepted=s.phase==='approved',produced=s.phase==='production'
     const canPrepare=accepted&&can('outline','edit')
     let action=''
@@ -580,10 +576,11 @@ const CoursePlan = (() => {
       ${canJudge(true)?button('通过大纲','decide(true)','check','primary'):''}</div></section>`
     else if(produced)action=`<section class="panel sy-box">${title('大纲已通过','当前为定稿记录，课堂活动可在项目中维护。')}${btn('返回课程项目',`openProject(${pid},0,1)`,'chev','primary')}</section>`
     else if(accepted)action=`<section class="panel sy-box">${title('大纲已通过',canPrepare?(todo(s).length?'请先完成 '+todo(s).length+' 项教师研习。':'可将章节和教授与训练方式转为课堂活动。'):'等待研发老师继续教学设计。')}
-      ${canPrepare?button('进入教学设计','produce()','chev','primary'):swapButton()}</section>`
+      ${canPrepare?`<div class="row wrap">${button(todo(s).length?'继续研习':'回顾研习','studyStep(3)','book',todo(s).length?'primary':'btn')}
+        ${todo(s).length?'':button('进入教学设计','produce()','chev','primary')}</div>`:swapButton()}</section>`
     else if(s.phase==='review')action=`<section class="panel sy-box">${title('等待教学质量组审核','本轮大纲已锁定。可在此浏览器切换角色，模拟上级审核。')}${swapButton()}</section>`
     else action=`<section class="panel sy-box">${title(s.phase==='returned'?'已退回研发团队':'研发团队正在编写','草稿仅供查看。')}${swapButton()}</section>`
-    return `<div class="sy-columns sy-review"><div class="sy-side">${documentView(s)}${canPrepare?preparation(s,true):''}</div><div class="sy-side">${action}${rounds(s)}</div></div>
+    return `<div class="sy-columns sy-review"><div class="sy-side">${documentView(s)}</div><div class="sy-side">${action}${rounds(s)}</div></div>
       ${bar('','','')}`
   }
   function decide(ok){
@@ -597,9 +594,9 @@ const CoursePlan = (() => {
     refresh()
   }
   function produce(){
-    if(!accessible()||current().phase!=='approved'||!can('outline','edit'))return deny()
+    if(pendingStudioState||!accessible()||current().phase!=='approved'||!can('outline','edit'))return deny()
     const s=current(),p=pro()
-    if(todo(s).length){$('.sy-prep').scrollIntoView({block:'center'});return toast('请先完成或调整教师研习清单')}
+    if(todo(s).length){studyUI.studyStep(3);return toast('请先完成研习，或标记已掌握的要点')}
     const f=s.profile
     const activities=s.chapters.flatMap((c,i)=>{
       const list=lessons.ready(c)?c.lessons:[{title:c.title,mins:c.mins,ids:lessons.all(c)}]
@@ -621,5 +618,5 @@ const CoursePlan = (() => {
     openProject(p.id,0,1)
   }
   return {start,open,pending,statusLabel,screen,capture,sources,reply,later,undoReply,reparse,diagnose,guide,explain,adjust,resetPlan,survey,back,generate,...studio,
-    pointForm,pointSave,suggest,remove,finish,prepare,preview,message,confirmTeam,submit,history,swap,decide,produce}
+    pointForm,pointSave,suggest,remove,finish,...studyUI,message,confirmSubmit,submit,history,swap,decide,produce}
 })()

@@ -1,8 +1,8 @@
 .sy{max-width:1220px;margin:0 auto;font-size:14px;overflow-wrap:anywhere;--sy-pad:clamp(18px,2vw,28px)}
 .sy :is(h1,h2,h3,div,section,label,select,input){min-width:0}
-.sy-head,.sy-save,.sy-title,.sy-context,.sy-bar,.sy-steps,.sy-steps li,.sy-steps button,.sy-prep,.sy-team,.sy-check,.sy-reason,.sy-side h3{display:flex;align-items:center;gap:12px}
-.sy-head,.sy-title,.sy-context,.sy-prep{justify-content:space-between}
-.sy-head,.sy-title,.sy-context,.sy-prep{flex-wrap:wrap}
+.sy-head,.sy-save,.sy-title,.sy-context,.sy-bar,.sy-steps,.sy-steps li,.sy-steps button,.sy-check,.sy-side h3{display:flex;align-items:center;gap:12px}
+.sy-head,.sy-title,.sy-context{justify-content:space-between}
+.sy-head,.sy-title,.sy-context{flex-wrap:wrap}
 .sy-save,.sy p,.sy-context span,.sy-bar span{color:var(--muted)}
 .sy-save{font-size:13px;gap:6px}
 .sy-head{margin:4px 0 22px}
@@ -27,14 +27,13 @@
 .sy-box p.sy-request{max-height:180px;overflow:auto;white-space:pre-wrap}
 .sy-grid label,.sy-full{font-weight:550}
 .sy-grid :is(select,input){margin-top:7px;font-weight:400;min-height:42px}
-.sy-side h3 svg,.sy-reason svg,.sy-team svg{color:var(--blue)}
+.sy-side h3 svg{color:var(--blue)}
 .sy-bar{margin-top:20px;position:sticky;bottom:0;background:var(--bg);padding:14px 0;z-index:3}
 .sy-bar span{margin-left:auto;font-size:13px}
 .sy-context{margin-bottom:16px}
 .sy-context b{font-size:18px}
-.sy-prep,.sy-round{padding:18px 0;border-top:1px solid var(--line)}
-.sy-prep:last-child,.sy-round:last-child{padding-bottom:0}
-.sy-prep>div{flex:1 1 260px}
+.sy-round{padding:18px 0;border-top:1px solid var(--line)}
+.sy-round:last-child{padding-bottom:0}
 .sy-start{container-type:inline-size}
 .sy-start .sy-title{margin-bottom:12px;align-items:center}
 .sy-legend{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:15px;color:var(--muted);font-size:13px}
@@ -79,19 +78,14 @@
 .sy-meter{height:5px;border-radius:20px;background:var(--soft);overflow:hidden;margin-bottom:9px}
 .sy-meter span{display:block;height:100%;background:#5176f7}
 .sy-error{color:#c45719}
-.sy-chapters p,.sy-point .sy-reason{font-size:13px}
+.sy-chapters p{font-size:13px}
 .sy-point{border-top:1px solid var(--line);padding:17px 0 12px}
 .sy-point .sy-title{margin:0 0 12px;align-items:center}
 .sy-point .row{gap:8px}
 .sy-point dl{display:grid;grid-template-columns:68px 1fr;gap:8px 10px;margin:0 0 12px;line-height:1.7}
 .sy-point dt{color:var(--muted)}
 .sy-point dd{margin:0;white-space:pre-line}
-.sy-reason{background:#f5f7fd;padding:7px 10px;border-radius:7px;gap:7px}
-.sy-prep select{width:146px}
-.sy-prep:first-of-type{margin-top:8px}
-.sy-team small{display:block}
 .sy-grid label select{width:100%}
-.sy-team{background:var(--soft);border-radius:10px;padding:14px}
 .sy-check{margin-block:15px;align-items:flex-start;cursor:pointer;gap:7px}
 .sy-check input{flex:none;margin-top:4px;accent-color:var(--blue)}
 .sy details{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
@@ -121,7 +115,6 @@
   .sy-bar span{font-size:0}
   .sy-bar{gap:5px;margin-top:6px;padding:10px 0}
   .sy-bar button{font-size:13px;padding:0 12px}
-  .sy-prep select{width:100%}
   .sy-title{gap:6px}
   .sy-point dl{grid-template-columns:58px 1fr}
   .sy-point .sy-title>.row:first-child{flex-basis:auto}
@@ -307,4 +300,55 @@ main:has(.sy-intake){padding-bottom:14px}
   .oa-loading{padding:14px;flex-wrap:wrap}
   .oa-block{gap:9px}
   .oa-detail .between{flex-wrap:wrap}
+}
+
+/* Teacher preparation and offline practice */
+.ts-scan .sy-title{align-items:center;margin-bottom:16px}
+.ts-scan .ts-meter{min-width:150px;color:var(--blue)}
+.ts-meter progress{width:100%;height:6px;display:block;margin-top:7px;accent-color:var(--blue);border-radius:8px;overflow:hidden;border:none;background:var(--soft)}
+.ts-meter progress::-webkit-progress-bar{background:var(--soft)}
+.ts-meter progress::-webkit-progress-value{background:var(--blue);border-radius:8px}
+.ts-info{display:flex;gap:8px;align-items:flex-start;background:#f3f6ff;color:#465982;padding:12px 14px;border-radius:9px;font-size:13px;margin-bottom:4px}
+.ts-info svg,.ts-lab h3 svg{color:var(--blue);margin-top:2px}
+.ts-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:19px 0}
+.ts-row+.ts-row,.ts-more,.ts-more .ts-row{border-top:1px solid var(--line)}
+.ts-row h3{font-size:15px}
+.ts-row .wrap{gap:9px}
+.ts-row p{font-size:13px}
+.ts-row>div:first-child{flex:1 1 360px}
+.ts-actions{gap:16px;flex-wrap:wrap}
+.ts-toggle{color:#53668a;font-size:13px;min-height:35px}
+.ts-row{scroll-margin-bottom:80px}
+.ts-remove{color:var(--muted);font-size:13px}
+.ts-lab summary:hover,.ts-more summary:hover{color:var(--blue)}
+.ts-more summary,.ts-lab summary{cursor:pointer;color:var(--muted);font-size:14px}
+.ts-scan .ts-more summary{padding-top:2px}
+.ts-more[open] summary{padding-bottom:16px}
+.ts-more article:last-child{padding-bottom:0}
+.ts-lab{display:grid;grid-template-columns:4fr 5fr;gap:28px;font-size:14px;color:#394b67;overflow-wrap:anywhere}
+.ts-lab section{min-width:0}
+.ts-lab h3{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.ts-lab p{margin-top:8px;white-space:pre-line}
+.ts-lab a{display:inline-block;margin-top:16px;text-underline-offset:4px}
+.ts-example,.ts-lab pre,#tsFeedback:not(:empty){border-radius:10px;background:#f4f7fe;padding:14px 16px;margin:16px 0}
+.ts-lab small{display:block;margin-top:8px}
+.ts-lab textarea,.ts-lab pre{font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.ts-lab textarea{width:100%;margin:12px 0;min-height:96px;background:#fbfcff}
+.ts-lab details{margin-top:15px}
+.ts-lab pre{margin:8px 0 0}
+#tsFeedback:not(:empty){font-size:14px;line-height:1.65;scroll-margin-bottom:84px}
+#tsFeedback.ts-ok{color:#08765f;background:#e9f9f3}
+#tsFeedback.ts-retry{color:#9b5014;background:#fff5e7}
+#modal:has(.ts-lab) .dialogfoot .text{margin-right:auto}
+#syMessageError:not(:empty){color:#b5383e;margin:8px 0 0;font-size:14px}
+@media(max-width:780px){
+  .ts-lab{grid-template-columns:1fr;gap:18px}
+  .ts-row{gap:10px;padding:15px 0}
+  .ts-actions{gap:10px;flex-wrap:wrap}
+  .ts-actions button{height:34px;padding:0 9px;font-size:13px}
+  .ts-meter{flex:auto}
+  .ts-meter progress{height:5px}
+  .ts-scan .sy-title>div:first-child{flex-basis:100%}
+  #modal:has(.ts-lab) .dialogtop h2{font-size:16px;overflow-wrap:anywhere}
+  #modal:has(.ts-lab) .dialogbody{padding:15px}
 }

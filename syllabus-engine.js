@@ -283,7 +283,7 @@ const OutlineEngine = (() => {
   }
   const requirement=p=>p.target==null?'':'难度'+difficulties[p.difficulty]+' · 结课时'+targets[p.kind][p.target]
   function classify(name){
-    if(/MCP|大模型|生成式|提示词|少样本|智能体|多\s*Agent|LangGraph|RAG|重排|混合检索|共享状态与消息/i.test(name))
+    if(/MCP|大模型|生成式|提示词|少样本|智能体|多\s*Agent|LangGraph|\bRAG\b|重排|混合检索|共享状态与消息|AI\s*(?:生成代码|辅助开发)|加入正反例并检查输出/i.test(name))
       return [1,'涉及模型或智能体工具链，接口和实践仍在变化，请对照实际版本核实。']
     if(/HTTP|函数|列表|参数|变量|索引|字段|语法|关键词|定位证据|向量检索|切片边界|向量表示|事务|CSV|订单|统计|状态码|Top K|数据类型|路由|接口契约|发送查询请求|请求校验/i.test(name))
       return [0,'属于通用基础或常用操作。']
