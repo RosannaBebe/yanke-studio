@@ -155,7 +155,6 @@ body.studio-home {
 .qd-title input,.qd-card textarea{background:none;border:1px solid transparent;font-size:16px;font-weight:620;padding:6px;line-height:1.65}
 .qd-card textarea{display:block;font-size:15px;font-weight:400;color:#354869;resize:vertical;min-height:66px}
 .qd-blocks.code textarea{font-family:monospace}
-.qd-blocks.ppt .qd-card{border-left:4px solid #5370f7}
 .qd-blocks.diagram .qd-card+.qd-card:before{content:"↓";display:block;text-align:center;color:#355cee}
 .qd-card :is(input,textarea):is(:hover,:focus),#quickDraft .qd-name:is(:hover,:focus){background:white;border-color:#c3d1ff}
 .qd-tabs{flex-wrap:wrap;gap:8px;margin-bottom:18px}
@@ -163,11 +162,6 @@ body.studio-home {
 .qd-tabs [aria-pressed=true]{background:#ebefff;color:#3857df}
 #modal:has(#quickDraft) .dialogfoot{flex-wrap:wrap}
 #modal:has(#quickDraft) .dialogfoot .text{margin-right:auto}
-.qd-blocks.single .qd-card{display:flex;flex-direction:column;justify-content:center;min-height:305px;padding:24px 36px;background:linear-gradient(126deg,#f0f4ff,#f7faff);border:1px solid #e1e8fd}
-.qd-blocks.single .qd-title{flex-direction:column;align-items:flex-start;gap:16px}
-.qd-blocks.single .qd-title span{font-weight:600;color:#3559df;background:none}
-.qd-blocks.single .qd-title input{font-size:24px}
-.qd-blocks.single textarea{margin-top:16px;padding:15px 20px;background:white;border-left:4px solid #4664f2;border-radius:0 7px 7px 0;line-height:1.8;font-size:16px}
 @media(min-width:1000px) and (max-height:810px){
   .home-head{height:74px}
   .home-caption{margin:12px auto 20px}

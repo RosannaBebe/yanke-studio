@@ -1,0 +1,121 @@
+/* Full page courseware editor. The presentation uses the same canvas at every scale. */
+.slide-studio{--ds-header:68px;--ds-rail:clamp(158px,14vw,224px);--ds-agent:clamp(282px,23vw,355px);background:#f3f5fa;color:#172440}
+.slide-studio #nav{position:relative;z-index:2}
+.slide-studio #main{padding:0;margin:0}
+.slide-studio .shell{max-width:none}
+.ds-top,.ds-actions,.ds-identity,.ds-tools,.ds-colors,.ds-railhead,.ds-foot,.ds-label,.ds-chips,.ds-recent summary,.ds-recent button{
+ display:flex;align-items:center;gap:10px
+}
+.ds-top{height:var(--ds-header);border-bottom:1px solid var(--line);background:white;justify-content:space-between;padding:0 22px 0 12px}
+.ds-identity{min-width:0;flex:1}
+.ds-identity .icon,#dsShow button:first-child{transform:rotate(180deg)}
+.ds-icon{display:grid;place-items:center;background:#fff0e8;color:#df6726;border-radius:9px;width:34px;height:34px;flex:none}
+#dsName{font-size:16px;font-weight:610;background:transparent;padding:6px;min-width:0;width:clamp(180px,24vw,390px);border:1px solid transparent;white-space:nowrap;text-overflow:ellipsis}
+#dsName:hover,#dsName:focus{border-color:var(--line)}
+#dsStatus{white-space:nowrap}
+#dsStatus.warn{color:#a44521;white-space:normal}
+.ds-store{color:var(--muted);padding:7px;margin-right:4px}
+.ds-work{height:calc(100dvh - var(--ds-header));min-height:510px;display:grid;grid-template-columns:var(--ds-rail) minmax(0,1fr) var(--ds-agent)}
+.ds-rail,.ds-agent,.ds-center{min-height:0;min-width:0;display:flex;flex-direction:column}
+.ds-rail,.ds-agent{background:white}
+.ds-rail{border-right:1px solid var(--line);padding:20px 0 16px}
+.ds-railhead{padding:0 16px 14px;justify-content:space-between;font-size:15px}
+.ds-thumbs{flex:1;min-height:0;overflow:auto;padding:5px 13px 16px 6px}
+.ds-thumb{width:100%;display:flex;align-items:flex-start;gap:5px;margin-bottom:15px;text-align:left}
+.ds-thumb small{width:18px;font-size:12px;flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.ds-thumb .ds-art{border-radius:4px;box-shadow:0 0 0 1px #dce1ed,0 1px 4px #1122570c}
+.ds-thumb[aria-current=true] small{font-weight:650;color:var(--blue)}
+.ds-thumb[aria-current=true] .ds-art,.ds-thumb:hover .ds-art{box-shadow:0 0 0 2px #516df8,0 2px 6px #11225710}
+.ds-new{margin:8px 14px 0;height:36px;flex:none}
+.ds-tools{padding:10px 16px;background:white;border-bottom:1px solid var(--line);gap:4px}
+.ds-tools button:nth-child(2){transform:scaleX(-1)}
+.ds-tools .icon{width:32px;height:32px}
+.ds-tools .icon:hover{background:var(--soft)}
+.ds-tools i{height:16px;border-left:1px solid var(--line);margin:0 6px}
+.ds-colors{margin-left:auto;gap:9px;padding:0 6px}
+.ds-colors button{width:20px;height:20px;border-radius:50%;color:white}
+.ds-colors button[aria-pressed=true]{box-shadow:0 0 0 2px white,0 0 0 3px #abb9d5}
+.ds-center{background:linear-gradient(147deg,#f4f6fc,#ebeff7);overflow:hidden}
+.ds-space{flex:1;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:0;padding:20px clamp(18px,2.2vw,38px)}
+#dsCanvas{width:min(100%,calc((100dvh - 230px)*16/9));min-width:min(100%,460px);box-shadow:0 6px 22px #20366112,0 1px 4px #2036610d}
+.ds-art{position:relative;overflow:hidden;aspect-ratio:16/9;width:100%;min-width:0;container-type:inline-size;background:white;isolation:isolate}
+.ds-art>span,.ds-art>textarea{
+ position:absolute;display:block;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;
+ padding:0;margin:0;border:0;border-radius:0;resize:none;box-shadow:none;background:transparent;
+ font-family:"PingFang SC","Microsoft YaHei",sans-serif;min-height:0
+}
+.ds-art>textarea{outline:1px solid transparent;z-index:1}
+.ds-art>textarea:hover{outline:1px dashed #879ff5}
+.ds-art>textarea:focus{outline:1px solid #6181fb;box-shadow:none;overflow:auto}
+.ds-art>textarea::placeholder{color:#8495b8}
+.ds-foot{padding:13px 24px;justify-content:space-between;font-size:13px;color:#667793}
+.ds-agent{border-left:1px solid var(--line);padding:0 17px 20px}
+.ds-label{padding:16px 0 13px;border-bottom:1px solid #edf0f7;gap:8px}
+.ds-label .agent-mark{width:32px;height:32px;margin:0}
+.ds-label small{font-size:12px;margin-left:auto}
+.ds-log{flex:1;min-height:0;overflow:auto;padding:18px 2px 8px;scrollbar-width:thin;overflow-wrap:anywhere}
+.ds-log p,.ds-log details{font-size:14px;line-height:1.7;margin:0 0 17px;color:#405270;white-space:pre-wrap}
+.ds-log .ds-user{background:#eef2ff;border-radius:13px 3px 13px 13px;padding:11px 14px;width:fit-content;max-width:95%;margin-left:auto;color:#344a80}
+.ds-log details{color:var(--blue)}
+.ds-log details p{margin-top:8px;font-size:13px}
+.ds-log summary{cursor:pointer}
+.ds-log .text{padding:6px 0;display:flex}
+.ds-chips{gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.ds-chips button{font-size:12px;padding:6px 8px;border:1px solid #dfe6f6;border-radius:8px;color:#50617e}
+.ds-chips button:hover{background:#eef3ff;color:var(--blue)}
+.ds-compose{border:1px solid #dae1f0;border-radius:14px;padding:11px;box-shadow:0 2px 6px #1323510a;display:flex;align-items:flex-end}
+.ds-compose:focus-within{border-color:#819bed}
+#dsPrompt{font-size:14px;line-height:1.6;resize:none;flex:1;min-width:0;padding:0;border:0;outline:none;box-shadow:none}
+.ds-compose button{width:31px;height:31px;flex:none;background:var(--blue);color:white;border-radius:9px}
+#dsShow{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#11172a;color:white;outline:none}
+.ds-projection{width:min(100vw,calc((100dvh - 64px)*16/9));margin-bottom:48px}
+#dsShow>div:last-child{position:absolute;bottom:9px;display:flex;align-items:center;gap:15px;font-size:14px}
+#dsShow button{color:white}
+#dsShow button:hover{color:#acbcff}
+.ds-recent{margin:22px auto 0;width:fit-content;max-width:100%;color:#51678b}
+.ds-recent[open]{width:100%}
+.ds-recent summary{font-size:14px;cursor:pointer;justify-content:center;gap:7px;list-style:none}
+.ds-recent summary::-webkit-details-marker{display:none}
+.ds-recent[open] summary svg:last-child{transform:rotate(180deg)}
+.ds-recent>div{margin:10px 0;max-height:240px;overflow:auto;padding:5px 16px;border-radius:12px;background:#ffffffb0;border:1px solid #e4eafa}
+.ds-recent button{width:100%;padding:10px 0;text-align:left}
+.ds-recent button+button{border-top:1px solid var(--line)}
+.ds-recent b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:520;flex:1}
+@media(max-width:1120px){
+ .ds-work{grid-template-columns:var(--ds-rail) minmax(0,1fr);grid-template-rows:minmax(375px,1fr) minmax(206px,27vh);min-height:590px}
+ .ds-agent{grid-column:1/-1;display:grid;grid-template-columns:1fr minmax(310px,43%);grid-template-rows:auto minmax(0,1fr);gap:0 24px;border-top:1px solid var(--line);padding:0 22px 16px}
+ .ds-label{grid-column:1/-1;padding:10px 0}
+ .ds-ask{align-self:center}
+ .ds-log{padding:10px 0 0}
+ .ds-log p{margin-bottom:8px}
+ #dsCanvas{width:min(100%,calc((73dvh - 216px)*16/9));min-width:min(100%,420px)}
+ #dsStatus{font-size:12px}
+ #dsName{width:clamp(150px,22vw,250px)}
+}
+@media(max-width:760px){
+ .slide-studio{--ds-header:99px}
+ .ds-top{flex-wrap:wrap;gap:0;padding:4px 12px}
+ .ds-identity{flex:1 1 100%;gap:4px}
+ #dsName{flex:1;font-size:14px}
+ #dsStatus{display:inline;font-size:11px}
+ .ds-actions{width:100%;justify-content:flex-end;gap:7px}
+ .ds-actions button{font-size:12px;height:32px;gap:4px;padding:0 9px}
+ .ds-actions .ds-store{margin-right:auto;padding:0}
+ .ds-work{display:flex;flex-direction:column;min-height:0;height:auto}
+ .ds-rail{padding:0 10px;flex-direction:row;align-items:center;border-block-end:1px solid var(--line)}
+ .ds-railhead{display:none}
+ .ds-thumbs{display:flex;gap:12px;padding:12px 5px;min-width:0}
+ .ds-thumb{width:94px;flex:none;margin:0}
+ .ds-thumb small{width:11px;font-size:10px}
+ .ds-new{font-size:12px;padding-inline:8px;margin:0 0 0 8px}
+ .ds-tools{padding:5px 10px;gap:0}
+ .ds-tools i{margin:0 3px}
+ .ds-space{padding:16px 12px 0}
+ #dsCanvas{width:100%}
+ .ds-foot{padding:8px 14px;font-size:11px}
+ .ds-agent{display:flex;padding:0 14px 18px;min-height:330px;flex:1}
+ .ds-ask{width:100%}
+ .ds-log{flex:auto;max-height:225px}
+ .ds-log p{font-size:13px}
+ .ds-label small{font-size:11px}
+}

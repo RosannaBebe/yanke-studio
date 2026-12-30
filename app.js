@@ -73,6 +73,8 @@ document.addEventListener('keydown',e=>{
 function nav(){
  const home=StudioHome.active()
  document.body.classList.toggle('studio-home',home)
+ document.body.classList.toggle('slide-studio',page===14)
+ if(page===14){$('#nav').innerHTML=SlideStudio.header();return}
  if(home){$('#nav').innerHTML=StudioHome.header();return}
  const active=[6,7,12,13].includes(page)?1:page
  const navItem=(label,action,icon,selected=false)=>`<button title="${esc(label)}" aria-label="${esc(label)}" ${selected?'class="active" aria-current="page"':''} onclick="${action}">${I(icon)}<span>${esc(label)}</span></button>`
@@ -113,8 +115,8 @@ function nav(){
  $('.nav-scroll').scrollTop=oldY
  syncNavToggle()
 }
-function go(n){if(n!==-1&&!permittedRoute(n))return deny();if(page===5&&n!==5&&!leavePermissions())return;if(page===12)CoursePlan.leave();page=n;personal=false;filter='';view='全部';closeModal();document.body.classList.remove('mobile');render();window.scrollTo(0,0)}
-function render(){refreshStudioState();if(!permittedRoute(page))page=firstMenu();nav();$('#main').innerHTML=`<div class="shell">${roleBanner()}${page===-1?noAccess():page==0?dashboard():page==1?projects():page===13?MaterialStudio.screen():page===12?CoursePlan.screen():page===7?wizard():page===5?permissions():page===6?editor():page===9?agentManager():page===10?memoryManager():page===11?resourceCenter():library()}</div>`;if(page===5)syncMixed();if($('#chart'))chart();if($('#tree')){$('#tree').scrollTop=scrollY0}}
+function go(n){if(n!==-1&&!permittedRoute(n))return deny();if(page===5&&n!==5&&!leavePermissions())return;if(page===12)CoursePlan.leave();if(page===14&&n!==14)SlideStudio.leave();page=n;personal=false;filter='';view='全部';closeModal();document.body.classList.remove('mobile');render();window.scrollTo(0,0)}
+function render(){refreshStudioState();if(!permittedRoute(page))page=firstMenu();nav();$('#main').innerHTML=`<div class="shell">${roleBanner()}${page===-1?noAccess():page==0?dashboard():page==1?projects():page===14?SlideStudio.screen():page===13?MaterialStudio.screen():page===12?CoursePlan.screen():page===7?wizard():page===5?permissions():page===6?editor():page===9?agentManager():page===10?memoryManager():page===11?resourceCenter():library()}</div>`;if(page===5)syncMixed();if($('#chart'))chart();if($('#tree')){$('#tree').scrollTop=scrollY0}}
 function switcher(){showSwitcher()}
 function guide(){modal('星知Studio 演示指南',`<div class="stack"><div class="notice">项目 Project 下有多个模块 Module，每个模块包含课程 Course。课程按顺序组织课堂活动 Activity。每项活动可挂载课件、试卷等教学资料 SCO，由图文、视频、脚本、试题等素材组成。</div><p><b>1　研究员</b>　直接告诉星知想做什么，例如「用一页 PPT 讲清 Python 列表」。可下载单份材料，也可以从主题生成大纲，或上传大纲制作整套材料。点击课程名继续编辑，展开文件夹查看资料。在课程项目中也可以新建方案。也可以打开待修改项目，处理意见再提交。</p><p><b>2　质评老师</b>　点击右上角头像切换角色。大纲审核通过后，研发老师可继续教学设计。进入成课待审项目，选中具体课程，检查内容和材料，退回或复核发布。</p><p><b>3　讲师</b>　从已发布基础版按课程备课。保存个人改动，演示授课或反馈。若基础版更新，可比较和选择更新项。</p><p><b>4　Agent 和资源</b>　在「Agent 构建」维护制课方式和指令，在「Memory 管理」给各个 Agent 补充记忆。制课时可选用 Agent，在方案预览核对引用内容。「课程资源」可跨库查找、归类和追踪引用。</p><p><b>5　角色权限</b>　创建角色后勾选可见页面、操作和数据范围。保存后可预览，也可以在切换角色时选择成员。平台管理员保留全部管理权限。</p><div class="notice">《AI应用与智能体开发》V6.0 的大纲取自你提供的 PDF 第 4–45 页。V5.9、其他课程、角色、行业动态、数据及流程均为模拟。AI 使用本地模板，未接入在线模型、招聘平台或真实权限系统。数据仅存本浏览器。</div></div>`,btn('切换角色','switcher()','swap','primary'))}
 function resetDemo(){if(!can(5,'configure')||permissionUI.back)return deny();modal('恢复初始演示？','将清除本浏览器内此次演示的项目修改、评审、资源、备课记录、Agent 配置与 Memory。',cancel()+btn('确认重置',`mediaStore('clear').catch(()=>{});resetAgents();StudioHome.clear();state=fresh();seedData();initPermissions();go(0);toast('已恢复演示数据')`,'','danger'))}
@@ -253,7 +255,7 @@ function fileFB(){if(!can('teaching','post'))return deny();if(!val('group')||!va
 
 function searchAll(){modal('搜索课程与资源','<input id="query" type="search" placeholder="输入课程名、技术点、素材名" aria-label="全局搜索" oninput="findResults()"><div id="results"></div>','',650);$('#query').focus();findResults()}
 function findResults(){let q=val('query').toLowerCase();let rows=[];permittedProjects().forEach(p=>{if(!mayOpenProject())return;if(p.name.toLowerCase().includes(q))rows.push([p.name,'课程项目',`openProject(${p.id})`]);if(q&&can('outline'))(role===2?hist(p).units:p.units).forEach((u,i)=>{if((u.title+' '+u.pts.join(' ')).toLowerCase().includes(q))rows.push([u.title,p.name,`openProject(${p.id},${i})`])})});if(q)state.lib.forEach((a,i)=>{if(permittedAsset(a)&&(a.name+a.body).toLowerCase().includes(q))rows.push([a.name,slides[a.kind],`go(${a.kind===6?8:2+Math.min(2,a.kind)});resource(${i},true)`])});$('#results').innerHTML=rows.map(([name,desc,fn])=>`<button class="hot" onclick="${fn}"><div class="grow">${esc(name)}<small>${esc(desc)}</small></div>${I('chev')}</button>`).join('')||empty('没有匹配项')}
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#modal').open){e.preventDefault();searchAll()}})
+document.addEventListener('keydown',e=>{if(page!==14&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#modal').open){e.preventDefault();searchAll()}})
 
 
 function cockpit(){
@@ -495,7 +497,7 @@ function showBriefExtra(p){return p.brief?`<h3 class="mt">制课方式　${ways[
 
 initPermissions()
 if(new URLSearchParams(location.search).get('demo')==='new'&&roleById(0)?.members.includes(4))setRole(0,4)
-if(location.hash==='#permissions'&&can(5))page=5;render();window.addEventListener('hashchange',()=>{if(location.hash==='#permissions'&&can(5))go(5)})
+if(location.hash==='#permissions'&&can(5))page=5;if(!SlideStudio.route())render();window.addEventListener('hashchange',()=>{if(location.hash==='#permissions'&&can(5))go(5)})
 
 
 

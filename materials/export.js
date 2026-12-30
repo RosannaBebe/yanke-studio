@@ -11,7 +11,9 @@ const MaterialExport=(()=>{
     deck.theme={headFontFace:'Microsoft YaHei',bodyFontFace:'Microsoft YaHei',lang:'zh-CN'}
     const ink='182746'
     file.blocks.forEach(([name,body,phase],i)=>{
-      const slide=deck.addSlide(),tone=colors[phase]||'405AF3'
+      const slide=deck.addSlide()
+      if(file.studio)return SlideLayout.paint(slide,file,i)
+      const tone=colors[phase]||'405AF3'
       const cover=i===0&&file.blocks.length>1,accent=cover?'ACDFFF':tone
       slide.background={color:cover?'193080':'F4F7FF'}
       const shape=(type,x,y,w,h,c)=>slide.addShape(type,{x,y,w,h,line:{transparency:100},fill:{color:c}})

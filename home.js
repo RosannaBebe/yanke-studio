@@ -200,6 +200,7 @@ const StudioHome = (() => {
         <button onclick="StudioHome.example(0)">课程大纲</button>
         <button onclick="StudioHome.example(2)">首课材料包</button>
       </div>
+      ${SlideStudio.recents()}
       ${recent.length?`<section class="home-recent"><div class="between"><h2>${I('clock',20)}最近编辑的课程</h2>
         <button onclick="StudioHome.allCourses()">全部课程${I('chev',16)}</button></div>
         ${recent.map(courseRow).join('')}</section>`:''}
@@ -412,6 +413,7 @@ const StudioHome = (() => {
     const msg=message(),task=QuickPlan.infer(msg,docs)
     if(task.question)return followUp(task)
     if(s.history.length)revise()
+    if(task.route==='quick'&&task.kinds.includes('ppt'))return SlideStudio.start(task,docs,s.sources)
     if(task.route==='quick')return QuickDraft.open(task,docs)
     if(task.route==='kit'){
       if(MaterialStudio.start(msg,docs))clear()

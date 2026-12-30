@@ -215,43 +215,51 @@ const QuickPlan=(()=>{
       else file.blocks=steps.map(b=>b.slice())
       return file
     })
-    return {name,framework:l.framework,unmatched:docs.length>0&&!refs.length,objective:l.concept,duration:r.intro||r.kinds.includes('script')?(r.seconds%60?r.seconds+' 秒':r.seconds/60+' 分钟'):'',caption:r.intro?'课程导学':'课堂演示',files,refs}
+    return {name,sample:l,framework:l.framework,unmatched:docs.length>0&&!refs.length,objective:l.concept,duration:r.intro||r.kinds.includes('script')?(r.seconds%60?r.seconds+' 秒':r.seconds/60+' 分钟'):'',caption:r.intro?'课程导学':'课堂演示',files,refs}
   }
   return {examples,infer,summary,build,labels}
 })()
 
 const QuickDraft=(()=>{
-  let pack,selected,owner
+  let pack,selected,owner,onChange
   const file=()=>pack.files[selected]
-  const active=()=>StudioHome.active()&&owner?.actor===accountId&&owner?.role===activeRoleId&&$('#modal[open] #quickDraft')
-  const types={ppt:0,handout:2,intro:3,script:4,diagram:5,hook:2,exercise:2,code:2,exam:6}
+  const active=()=>(onChange?page===14&&SlideStudio.allowed():StudioHome.active())&&owner?.actor===accountId&&owner?.role===activeRoleId&&$('#modal[open] #quickDraft')
+  const types={handout:2,intro:3,script:4,diagram:5,hook:2,exercise:2,code:2,exam:6}
   const kind=()=>types[file().key]
-  const ext=()=>({ppt:'PPTX',diagram:'SVG',code:'PY'})[file().key]||'DOCX'
+  const ext=()=>({diagram:'SVG',code:'PY'})[file().key]||'DOCX'
   const writable=()=>canWriteAsset(resourcePage({kind:kind()}),-1)
   function open(request,docs){
-    if(!StudioHome.active())return deny()
+    if(!StudioHome.active()||request.kinds.includes('ppt'))return deny()
     owner={actor:accountId,role:activeRoleId}
+    onChange=null
     pack=QuickPlan.build(request,docs)
     selected=0
     draw()
   }
+  function companion(source,i,persist){
+    if(page!==14||!SlideStudio.allowed()||!source.files[i]||source.files[i].key==='ppt')return deny()
+    owner={actor:accountId,role:activeRoleId}
+    selected=0
+    pack={...source,files:[source.files[i]]}
+    onChange=persist
+    draw()
+  }
   function draw(){
     const f=file()
-    const single=f.key==='ppt'&&f.blocks.length===1
     const guidance=pack.framework?'本地模拟 · 通用教学框架，请补充专业内容':'本地模拟生成，文字可直接修改'
     const tabs=pack.files.length>1?`<div class="qd-tabs">${pack.files.map((x,i)=>`<button aria-pressed="${i===selected}" onclick="QuickDraft.select(${i})">${esc(x.title)}</button>`).join('')}</div>`:''
     const body=`<section id="quickDraft">
       ${tabs}
-      <div class="qd-lead">${I('spark',18)}<span>${f.key==='ppt'?f.blocks.length+' 页 · ':''}${guidance}</span></div>
+      <div class="qd-lead">${I('spark',18)}<span>${guidance}</span></div>
       ${pack.unmatched?'<p class="qd-ref">资料中未匹配到相关段落，本次未引用。</p>':''}
-      ${single?'':`<input class="qd-name" aria-label="素材题目" value="${esc(pack.name)}" oninput="QuickDraft.edit(-1,0,this.value)">`}
+      ${onChange?'':`<input class="qd-name" aria-label="素材题目" value="${esc(pack.name)}" oninput="QuickDraft.edit(-1,0,this.value)">`}
       ${pack.refs.length?`<details class="qd-ref"><summary>参考资料 · ${esc(pack.refs[0].source)}</summary>${pack.refs.map(r=>`<p><b>${esc(r.source)}</b><br>${esc(r.body)}</p>`).join('')}</details>`:''}
-      <div class="qd-blocks ${f.key}${single?' single':''}">${f.blocks.map(([h,b],i)=>`<div class="qd-card"><div class="qd-title"><span>${single?'星知 Studio　/　课堂演示':num(i+1)}</span>
+      <div class="qd-blocks ${f.key}">${f.blocks.map(([h,b],i)=>`<div class="qd-card"><div class="qd-title"><span>${num(i+1)}</span>
         <input aria-label="第 ${i+1} 段标题" value="${esc(h)}" oninput="QuickDraft.edit(${i},0,this.value)"></div>
         <textarea aria-label="第 ${i+1} 段内容" rows="${Math.max(2,b.split('\n').length)}" oninput="QuickDraft.edit(${i},1,this.value);QuickDraft.grow(this)">${esc(b)}</textarea></div>`).join('')}</div>
       </section>`
     const saveBtn=writable()?btn('存入资源中心','QuickDraft.store()','folder','btn qd-save'):''
-    const foot=btn('调整需求','QuickDraft.back()','','text')+saveBtn+btn('下载 '+ext(),'QuickDraft.download(this)','download','primary qd-download')
+    const foot=(onChange?btn('返回课件','closeModal()','','text'):btn('调整需求','QuickDraft.back()','','text'))+saveBtn+btn('下载 '+ext(),'QuickDraft.download(this)','download','primary qd-download')
     modal(f.title+'草稿',body,foot,755)
     $('#quickDraft').querySelectorAll('textarea').forEach(grow)
     if(f.saved)markSaved()
@@ -269,14 +277,12 @@ const QuickDraft=(()=>{
   }
   function edit(i,j,value){
     if(!active())return
-    if(i<0||file().key==='ppt'&&file().blocks.length===1&&j===0){
+    if(i<0){
       pack.name=value
-      for(const f of pack.files){
-        f.saved=false
-        if(f.key==='ppt'&&f.blocks.length===1)f.blocks[0][0]=value
-      }
+      for(const f of pack.files)f.saved=false
     }
     else{file().blocks[i][j]=value;file().saved=false}
+    onChange?.()
     const b=$('.qd-save')
     if(b?.disabled){b.disabled=false;b.textContent='另存为新素材'}
   }
@@ -292,7 +298,6 @@ const QuickDraft=(()=>{
     if(pendingStudioState)return toast('其他标签页有更新，请下载草稿后刷新页面。')
     const f=file()
     const a={kind:kind(),name:pack.name+' · '+f.title,body:f.blocks.map(([h,b])=>h+'\n'+b).join('\n\n')}
-    if(a.kind===0){a.body='';a.parts=f.blocks.map(([name,body])=>({kind:2,name,body}))}
     if(a.kind===6){
       a.body=f.blocks.at(-1)[1]
       a.parts=f.blocks.slice(0,-1).map(([name,body],i)=>({kind:1,name,body,qt:'实操题',score:[20,50,30][i]}))
@@ -300,6 +305,7 @@ const QuickDraft=(()=>{
     addToLibrary(a)
     save()
     f.saved=true
+    onChange?.()
     markSaved()
   }
   function diagramSVG(data,blocks){
@@ -328,5 +334,5 @@ const QuickDraft=(()=>{
     }catch(e){console.error(e);toast('下载失败，草稿仍在，请重试')}
     finally{button.disabled=false}
   }
-  return {open,edit,store,select,download,back,grow}
+  return {open,edit,store,select,download,back,grow,companion}
 })()

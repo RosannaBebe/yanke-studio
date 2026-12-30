@@ -54,3 +54,36 @@ for(const text of ['第一节 检索\n第二节 练习','按大纲生成材料',
 assert.equal(infer('为有编程基础的学员生成一份 PPT 制作课程大纲').route,'outline')
 assert.equal(infer('为零基础学员设计一节45分钟的 RAG 检索实操课').route,'design')
 console.log('Quick drafts, clarification, source references, lesson timing and course routing passed.')
+
+const layout=runInNewContext(readFileSync(new URL('../materials/slide-layout.js',import.meta.url),'utf8')+'\n;SlideLayout')
+for(let pages=1;pages<=12;pages++){
+  for(const topic of ['Python 列表下标','Python 循环','RAG','AI 智能体导学课','风筝']){
+    const pack=build(infer('做'+pages+'页'+topic+'PPT'),[])
+    const file=pack.files[0]
+    layout.prepare(file,pack.sample)
+    file.theme=pages%layout.themes.length
+    assert.equal(file.blocks.length,pages)
+    for(const [i,b] of file.blocks.entries()){
+      const frames=layout.layout(file,i),out=[]
+      assert.ok(frames.some(t=>t.field===0&&t.value===b[0]))
+      assert.ok(frames.some(t=>t.field===1&&t.value===b[1]))
+      if(b[3])assert.ok(frames.some(t=>t.field===3&&t.value===b[3]))
+      if(pages===1&&topic==='Python 列表下标'){
+        assert.deepEqual(Array.from(layout.diagramFor(b[3])),['小林','小周','小雨'])
+        assert.ok(frames.some(t=>t.value==='负下标 -1'))
+        b[3]=b[3].replaceAll('小林','小明')
+        assert.ok(layout.layout(file,i).some(t=>t.value==='小明'))
+        b[3]=pack.sample.demo
+      }
+      layout.paint({addText:(value,options)=>out.push([value,options]),addShape:(shape,options)=>out.push([shape,options])},file,i)
+      assert.equal(out.length,frames.length)
+      frames.forEach((t,j)=>{
+        assert.ok(t.x>=0&&t.y>=0&&t.w>0&&t.h>0&&t.x+t.w<=1280&&t.y+t.h<=720)
+        assert.equal(out[j][0],t.shape||t.value)
+        assert.equal(out[j][1].x,t.x/96)
+        assert.equal(out[j][1].y,t.y/96)
+      })
+    }
+  }
+}
+console.log('Slide canvas, worked examples and editable PPTX elements passed.')
