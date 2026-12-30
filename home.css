@@ -8,7 +8,7 @@ body.studio-home {
 .studio-home #nav{position:sticky;top:0;z-index:5;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .studio-home #main{margin:0;padding:0 24px 65px}
 .studio-home .shell{max-width:none}
-.home-head,.home-nav,.home-logo,.home-space summary,.home-agent,.home-tools,.home-recent h2,.home-row,.home-parts,.trial{
+.home-head,.home-nav,.home-logo,.home-space summary,.home-tools,.home-recent h2,.home-row,.home-parts,.trial{
   display:flex;align-items:center
 }
 .home-head{height:90px;padding:0 43px;justify-content:space-between}
@@ -28,9 +28,8 @@ body.studio-home {
 .home-menu button:hover,.home-menu button:focus-visible{color:#3653d8;background:#f2f5ff}
 .home-menu svg{color:#4a5b7b}
 .home-launch{max-width:828px;margin:0 auto;padding-top:42px;text-align:center}
-.home-agent{justify-content:center;font-size:32px;letter-spacing:-1.1px;font-weight:660;color:#161e36;gap:14px}
-.home-agent img{width:57px;filter:drop-shadow(0 4px 7px #445cf823)}
-.home-agent b{color:#3f56ec;font-weight:inherit}
+.home-greeting{margin:0;font-size:32px;line-height:1.6;font-weight:660;letter-spacing:-.5px;color:#161e36;text-wrap:balance}
+.home-greeting span{color:#3f56ec}
 .home-composer{background:#fff;border:1px solid #e2e4e9;border-radius:20px;box-shadow:0 1px 2px #15203a12,0 3px 8px #15203a0b;min-height:164px;display:flex;flex-direction:column;padding:23px 23px 0}
 .home-composer:focus-within{border-color:#a6b9ff;box-shadow:0 0 0 3px #536fff11,0 3px 10px #15203a0b}
 .home-composer #request{font-size:18px;line-height:1.8;padding:0 1px;resize:none;color:#2b3b59;border:0;border-radius:0;box-shadow:none;outline:none;flex:1 0 auto;min-height:67px}
@@ -63,9 +62,7 @@ body.studio-home {
 .home-parts button svg{color:#5e78b7}
 
 .home-launch.first-visit{max-width:828px;padding-top:clamp(60px,calc(40vh - 262px),123px)}
-.first-visit .home-agent{font-size:22px;letter-spacing:-.65px;gap:9px}
-.first-visit .home-agent img{width:48px}
-.first-visit h1{margin:15px auto 0;font-weight:650;font-size:36px;letter-spacing:-.7px}
+.first-visit .home-greeting{font-size:36px}
 .first-visit .home-composer{min-height:180px}
 .home-question{padding:13px 18px;border-radius:15px 4px 15px 15px;background:#edf2ff;color:#304573;width:fit-content;margin:0 0 18px auto}
 .home-result{border:1px solid #e0e6f4;border-radius:16px;padding:20px}
@@ -98,8 +95,6 @@ body.studio-home {
   .home-menu{top:41px;right:-32px}
   .studio-home #main{padding:0 16px 46px}
   .home-launch,.home-launch.first-visit{padding-top:clamp(20px,5vh,40px)}
-  .home-agent{font-size:26px;gap:8px}
-  .home-agent img{width:46px}
   .home-composer #request{font-size:16px;line-height:1.55}
   .home-tools{gap:7px}
   .home-tools button{font-size:13px;gap:4px;padding:0 9px;height:34px}
@@ -114,7 +109,7 @@ body.studio-home {
   .tiny-folder{width:28px;height:26px}
   .home-parts{margin:0 0 14px 36px;gap:7px}
   .home-parts button{font-size:13px;padding:0 9px;height:34px;gap:4px}
-  .first-visit h1{font-size:26px;margin:10px auto 0}
+  .home-greeting,.first-visit .home-greeting{font-size:26px}
   .home-slides{grid-template-columns:1fr}
   .home-slides div{min-height:76px}
 }

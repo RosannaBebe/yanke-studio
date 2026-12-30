@@ -136,8 +136,7 @@ const StudioHome = (() => {
     }
     session.sources=session.sources.filter(s=>s.plan?can('outline')&&canAccessProject(state.projs[s.project]):!s.id||assetList().some(a=>a.id===s.id))
     return `<section class="home-launch ${first?'first-visit':''}">
-      <div class="home-agent">${bot}<span>星知 <b>Super Agent</b></span></div>
-      ${first?'<h1>今天想从哪一步开始？</h1>':''}
+      <h1 class="home-greeting"><span>${esc(actorName()[0])}老师好，</span>今天想教什么？</h1>
       <p class="home-caption">一句话就能做课件、写讲义，或准备导学课。</p>
       <div class="home-composer">
         ${session.question?`<div class="home-clarify"><div><span>${esc(session.history.join('，'))}</span>${btn('修改原话','StudioHome.revise()','','text')}</div><b>${I('spark')}${esc(session.question)}</b></div>`:''}
