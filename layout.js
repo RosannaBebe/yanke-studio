@@ -1,8 +1,5 @@
-// The URL only selects presentation. Both variants render the same authorized cards.
-function studioLayout() {
-  const choice = new URLSearchParams(location.search).get('layout')
-  return choice?.toUpperCase() === 'C' ? 'C' : 'B'
-}
+// Legacy B and C links share the selected dashboard layout.
+function studioLayout(){ return 'B' }
 
 function studioDashboard({top, agentPanel, showUsage, showQueue, showFeed, news,
   topchart, latest, courses, hot, feed, footer}) {

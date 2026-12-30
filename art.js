@@ -1,5 +1,11 @@
 
 const paths={
+tech:'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
+paper:'M20 11.4 11.1 20a5.5 5.5 0 0 1-7.7-7.7L13 2.9a3.8 3.8 0 0 1 5.4 5.4l-9.3 9.1a2 2 0 0 1-2.8-2.8l8.1-8',
+cite:'M3 5h4v15H3zm7-2h4v17h-4zm6 3 4-1 3 14-4 1z',
+up:'M12 20V4m-7 7 7-7 7 7',
+media:'M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM10 8.5l5 3.5-5 3.5z',
+external:'M5 19 18 6M6 6h12v12',
 memory:'M3 6a9 3 0 1 0 18 0 9 3 0 1 0-18 0v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',
 catalogue:'M3 4h4v16H3zM10 4h4v16h-4zM16 5l4-1 3 15-4 1z',
 home:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z',
@@ -50,3 +56,30 @@ let scene=[
 return `<svg class="cover" viewBox="0 0 72 60" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${k}" x2="1" y2=".8"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="${k}w" x2="1" y2=".7"><stop stop-color="#fff"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="72" height="60" fill="url(#${k})"/><g stroke="#fff" stroke-opacity=".12" fill="none"><path d="m-5 45 80-40m-80 50 80-40M0 0l80 40M0 10l80 40M0 20l80 40"/><circle cx="63" cy="56" r="33"/></g>${scene}<path d="M11 9v6m-3-3h6m46 32v4m-2-2h4" stroke="white" opacity=".8"/></svg>`
 }
 
+
+// Course folders and the three Super Agent modes.
+const folderArt=i=>{
+const [bright,dark,edge]=[['#92b5ff','#4e78f5','#7194ee'],['#b4a3ff','#8266ec','#937aea'],['#82cddd','#38a5bd','#50b8c7']][i]
+return `<svg class="tiny-folder" width="45" height="42" viewBox="0 0 48 44" fill="none">
+ <defs><linearGradient id="front${i}" x1="0.2" y1="0" x2=".43" y2="1"><stop stop-color="${bright}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>
+ <path d="M4 10A5 5 0 0 1 9 5h10q2 0 3.2 2l2.1 2.9H38q5 0 5 5v18q0 5-5 5H9c-3 0-5-2-5-5z" fill="${edge}"/>
+ <path d="M8 14a2 2 0 0 1 2-2h27a2 2 0 0 1 2 2v13H8z" fill="#eef3ff"/>
+ <path d="M9 16a2 2 0 0 1 2-2h28a2 2 0 0 1 2 2v10H9z" fill="white"/>
+ <path d="M4.5 20.5Q4 17 8.5 17h33q4 0 3.5 4l-2.1 13a5.8 5.8 0 0 1-5.8 5H11c-3.4 0-5.1-1.6-5.4-5z" fill="url(#front${i})" stroke="#fff" stroke-width=".9" stroke-opacity=".72"/>
+ <path d="M12.5 23h9" stroke="#fff" stroke-opacity=".86" stroke-width="2" stroke-linecap="round"/>
+</svg>`
+}
+const modeInfo=[
+ ['技术研习','识别新技术，验证实现方案','#71d9ff','#1366f2'],
+ ['教学设计','编排教学步骤和课堂活动','#d5a6ff','#7738e6'],
+ ['教学材料生产','制作课件、讲义和练习','#62e8d0','#009d97']
+]
+const modeArt=i=>{
+ const [,,a,b]=modeInfo[i]
+ const path=[
+ `<rect x="8" y="5" width="26" height="31" rx="4.5" fill="#afd9ff" transform="rotate(12 21 20)"/><rect x="4" y="5" width="27" height="33" rx="5" fill="url(#mode${i})"/><path d="M10 13h14M10 18h8" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><circle cx="27" cy="27" r="8.5" fill="#1555db" fill-opacity=".5" stroke="white" stroke-width="2.5"/><path d="m33 33 6 6" stroke="#2063ee" stroke-width="4" stroke-linecap="round"/>`,
+ `<path d="m4 27 15-8q2-1 4 0l15 8q2 1 0 2l-15 8q-2 1-4 0L4 29q-2-1 0-2" fill="#8053f4"/><path d="m4 19 15-8q2-1 4 0l15 8q2 1 0 2l-15 8q-2 1-4 0L4 21q-2-1 0-2" fill="#b696ff" stroke="white" stroke-width="1.2"/><path d="m4 12 15-8q2-1 4 0l15 8q2 1 0 2l-15 8q-2 1-4 0L4 14q-2-1 0-2" fill="url(#mode${i})" stroke="white" stroke-width="1"/><path d="m15 13 6-3 6 3-6 3z" fill="white"/>`,
+ `<rect x="9" y="5" width="29" height="29" rx="4.5" fill="#96efda" transform="rotate(7 24 19)"/><rect x="2" y="9" width="33" height="28" rx="4.5" fill="url(#mode${i})"/><path d="M8 16h11M8 22h7M8 28h5" stroke="#fff" stroke-linecap="round" stroke-width="2.2"/><path d="m20 31 1-5L34 13q2-2 4 0l1 1q2 2 0 4L26 31l-6 1z" fill="#008B8D" stroke="white" stroke-width="1.5"/><path d="m32 16 5 5" stroke="#fff" stroke-width="1.5"/>`
+ ][i]
+ return `<svg viewBox="0 0 42 42" width="42" height="42"><defs><linearGradient id="mode${i}" x1=".15" x2=".74" y2="1"><stop stop-color="${a}"/><stop offset=".9" stop-color="${b}"/></linearGradient></defs>${path}</svg>`
+}

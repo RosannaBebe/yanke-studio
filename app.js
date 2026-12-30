@@ -71,6 +71,9 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.body.classList.contains('mobile')&&!$('#modal').open)toggleNav()
 })
 function nav(){
+ const home=StudioHome.active()
+ document.body.classList.toggle('studio-home',home)
+ if(home){$('#nav').innerHTML=StudioHome.header();return}
  const active=[6,7].includes(page)?1:page
  const navItem=(label,action,icon,selected=false)=>`<button title="${esc(label)}" aria-label="${esc(label)}" ${selected?'class="active" aria-current="page"':''} onclick="${action}">${I(icon)}<span>${esc(label)}</span></button>`
  const sections=roleSections.map(([name,ks])=>{
@@ -100,7 +103,6 @@ function nav(){
    <div class="top-inner">
      <button class="crumb" onclick="go(${active})">${menus[active]||'未授权'}</button>
      ${page==6?`<span class="inline meta ell">${I('chev',14)}${personal?'个人备课':mayReview()?'课程评审':'项目详情'}</span>`:''}
-     ${page===0?layoutPicker():''}
      <div class="row bar">
        <button class="search" aria-label="搜索课程、资源" onclick="searchAll()">${I('search',16)}搜索课程、资源<kbd>⌘ K</kbd></button>
        ${ic('bell','工作通知','notices()',tasks().length?'alert':'')}
@@ -114,8 +116,8 @@ function nav(){
 function go(n){if(n!==-1&&!permittedRoute(n))return deny();if(page===5&&n!==5&&!leavePermissions())return;page=n;personal=false;filter='';view='全部';closeModal();document.body.classList.remove('mobile');render();window.scrollTo(0,0)}
 function render(){refreshStudioState();if(!permittedRoute(page))page=firstMenu();nav();$('#main').innerHTML=`<div class="shell">${roleBanner()}${page===-1?noAccess():page==0?dashboard():page==1?projects():page===7?wizard():page===5?permissions():page===6?editor():page===9?agentManager():page===10?memoryManager():page===11?resourceCenter():library()}</div>`;if(page===5)syncMixed();if($('#chart'))chart();if($('#tree')){$('#tree').scrollTop=scrollY0}}
 function switcher(){showSwitcher()}
-function guide(){modal('星知Studio 演示指南',`<div class="stack"><div class="notice">项目 Project 下有多个模块 Module，每个模块包含课程 Course。课程按顺序组织课堂活动 Activity。每项活动可挂载课件、试卷等教学资料 SCO，由图文、视频、脚本、试题等素材组成。</div><p><b>1　研究员</b>　在工作台查看课程使用、审核进度与行业动态。点击「开始制课」，为给定课程新建一份独立方案。也可以打开待修改项目，处理意见再提交。</p><p><b>2　质评老师</b>　点击右上角头像切换角色。进入待审项目，选中具体课程，检查内容和材料，退回或复核发布。</p><p><b>3　讲师</b>　从已发布基础版按课程备课。保存个人改动，演示授课或反馈。若基础版更新，可比较和选择更新项。</p><p><b>4　Agent 和资源</b>　在「Agent 构建」维护制课方式和指令，在「Memory 管理」给各个 Agent 补充记忆。制课时可选用 Agent，在方案预览核对引用内容。「课程资源」可跨库查找、归类和追踪引用。</p><p><b>5　角色权限</b>　创建角色后勾选可见页面、操作和数据范围。保存后可预览，也可以在切换角色时选择成员。平台管理员保留全部管理权限。</p><div class="notice">《AI应用与智能体开发》V6.0 的大纲取自你提供的 PDF 第 4–45 页。V5.9、其他课程、角色、行业动态、数据及流程均为模拟。AI 使用本地模板，未接入在线模型、招聘平台或真实权限系统。数据仅存本浏览器。</div></div>`,btn('切换角色','switcher()','swap','primary'))}
-function resetDemo(){if(!can(5,'configure')||permissionUI.back)return deny();modal('恢复初始演示？','将清除本浏览器内此次演示的项目修改、评审、资源、备课记录、Agent 配置与 Memory。',cancel()+btn('确认重置',`mediaStore('clear').catch(()=>{});resetAgents();state=fresh();seedData();initPermissions();go(0);toast('已恢复演示数据')`,'','danger'))}
+function guide(){modal('星知Studio 演示指南',`<div class="stack"><div class="notice">项目 Project 下有多个模块 Module，每个模块包含课程 Course。课程按顺序组织课堂活动 Activity。每项活动可挂载课件、试卷等教学资料 SCO，由图文、视频、脚本、试题等素材组成。</div><p><b>1　研究员</b>　在首页选择技术研习、教学设计或教学材料生产，输入需求或引用资源。点击课程名继续编辑，展开文件夹查看资料。在课程项目中也可以新建方案。也可以打开待修改项目，处理意见再提交。</p><p><b>2　质评老师</b>　点击右上角头像切换角色。进入待审项目，选中具体课程，检查内容和材料，退回或复核发布。</p><p><b>3　讲师</b>　从已发布基础版按课程备课。保存个人改动，演示授课或反馈。若基础版更新，可比较和选择更新项。</p><p><b>4　Agent 和资源</b>　在「Agent 构建」维护制课方式和指令，在「Memory 管理」给各个 Agent 补充记忆。制课时可选用 Agent，在方案预览核对引用内容。「课程资源」可跨库查找、归类和追踪引用。</p><p><b>5　角色权限</b>　创建角色后勾选可见页面、操作和数据范围。保存后可预览，也可以在切换角色时选择成员。平台管理员保留全部管理权限。</p><div class="notice">《AI应用与智能体开发》V6.0 的大纲取自你提供的 PDF 第 4–45 页。V5.9、其他课程、角色、行业动态、数据及流程均为模拟。AI 使用本地模板，未接入在线模型、招聘平台或真实权限系统。数据仅存本浏览器。</div></div>`,btn('切换角色','switcher()','swap','primary'))}
+function resetDemo(){if(!can(5,'configure')||permissionUI.back)return deny();modal('恢复初始演示？','将清除本浏览器内此次演示的项目修改、评审、资源、备课记录、Agent 配置与 Memory。',cancel()+btn('确认重置',`mediaStore('clear').catch(()=>{});resetAgents();StudioHome.clear();state=fresh();seedData();initPermissions();go(0);toast('已恢复演示数据')`,'','danger'))}
 
 
 
@@ -126,6 +128,7 @@ function action(p){return !mayOpenProject()?'go(1)':`openProject(${p.id},${p.las
 function tasksHTML(a){return a.map(p=>`<button class="task" onclick="${action(p)}">${cover(p)}<div class="grow"><b>${esc(p.name)}</b><small class="ell">${role==2?v(hist(p).ver)+'　'+Object.keys(personalCopies(p)).length+' 门课程已备课':v(p.ver)+'　'+(p.status==='待修改'?p.issues.filter(x=>!x.done).length+' 条意见待跟进':p.status==='研发中'?'大纲已生成':'陈思雨评审')}</small></div>${role===2?pill(Object.keys(personalCopies(p)).length?'继续备课':'去备课','indigo'):status(p)}</button>`).join('')||empty('暂无待办事项')}
 function notices(){modal('工作通知',`<h3>我的任务</h3>${tasksHTML(tasks())}<h3 class="mt">近期动态</h3>${can('review')?permittedProjects().flatMap(p=>p.log.slice(-1).map(e=>`<button class="hot" onclick="${action(p)}"><span><b>${esc(p.name)}</b><small>${esc(e.msg)}　${esc(e.when)}</small></span></button>`)).join(''):'<p class="note">暂无可查看动态</p>'}`)}
 function dashboard(){
+ if(StudioHome.active())return StudioHome.render()
 let liveList=permittedProjects().filter(p=>p.hist.length),a=tasks(),t=new Date(),newbtn=btn('开始制课','start()','plus','primary big'),greeting=`${t.getHours()<11?'上午':t.getHours()<14?'中午':t.getHours()<18?'下午':'晚上'}好，${actorName()[0]}老师`
 let top=head(greeting,!can(1)||!can(0,'queue')?activeRole().name:role==0?`已上线 ${liveList.length} 个项目，${a.filter(locked).length} 个审核中，${a.filter(p=>p.status==='待修改').length} 个待修改`:role===1?`当前有 ${a.length} 个项目等待评审，请按课程核对材料并记录结论。`:`可备课 ${a.reduce((n,p)=>n+hist(p).units.length,0)} 门，已创建 ${a.reduce((n,p)=>n+Object.keys(personalCopies(p)).length,0)} 份个人课程。`,canDevelop()?newbtn:!can(1)||!can(0,'queue')||role===0?'':btn(role==1?'进入评审':'开始备课',a.length?action(a[0]):'go(1)',role===1?'shield':'book','primary big'))
 let latest=block(role==2?'备课与授课':role===1?'待我评审':'审核进度',`<div class="tasklist">${tasksHTML(a.slice(0,3))}</div>`,more('全部','go(1)'),'queue')
@@ -133,7 +136,7 @@ let hot=block('行业新动态',stories.map((s,i)=>story(s,i)).join(''),`<span c
 let courses=`<section class="panel"><div class="ph inset"><h2>已上线课程项目</h2>${more('全部项目','go(1)')}</div><div class="table"><table><thead><tr><th>项目名称</th><th>授课班级</th><th>在学人数</th><th>学员评分</th><th></th></tr></thead><tbody>${liveList.map(p=>`<tr class="click" onclick="insights(${p.id})"><td><div class="row">${cover(p)}<div><h3>${esc(p.name)}</h3><small>${v(hist(p).ver)}</small></div></div></td><td>${p.classes}</td><td>${p.users.toLocaleString()}</td><td><span class="star">${I('star',14)}</span> ${p.rate||'—'}</td><td>${btn('详情',`event.stopPropagation();insights(${p.id})`,'','text')}</td></tr>`).join('')||'<tr><td colspan="5">当前范围内暂无上线项目</td></tr>'}</tbody></table></div></section>`
 let topchart=block('课程使用概览',`<div id="metrics" class="row"></div><div id="chart" class="chart"></div>`,`<select class="compact" aria-label="数据周期" onchange="days=Number(this.value);chart()"><option value="7">近 7 天</option><option value="30" ${days===30?'selected':''}>近 30 天</option></select>`)
 let feed=block('课堂反馈',feeds(),'', 'hotbox')
-let projectsVisible=can(1),showUsage=projectsVisible&&can(0,'metrics'),showQueue=projectsVisible&&can(0,'queue'),showFeed=projectsVisible&&can(0,'feedback'),news=can(0,'news'),agentPanel=can(0,'agent')?cockpit():''
+let projectsVisible=can(1),showUsage=projectsVisible&&can(0,'metrics'),showQueue=projectsVisible&&can(0,'queue'),showFeed=projectsVisible&&can(0,'feedback'),news=false,agentPanel=can(0,'agent')?cockpit():''
  const footer=`<div class="note">演示数据　${t.getFullYear()} 年 ${t.getMonth()+1} 月 ${t.getDate()} 日　仅保存在当前浏览器</div>`
  return studioDashboard({top,agentPanel,showUsage,showQueue,showFeed,news,topchart,latest,courses,hot,feed,footer})
 }
@@ -184,17 +187,17 @@ let header=`<div class="between wrap pagehead"><div class="row">${cover(p)}<div 
 let side=`<div class="panel outline"><div class="between"><h2>${can('outline')?'课程大纲':'课程目录'}</h2>${ic('list','展开或收起全部',`expanded=expanded.size===pro().gs.length?new Set():new Set(pro().gs.map((g,i)=>i));$('#tree').innerHTML=outlineHTML()`)}</div><input type="search" aria-label="搜索章节" placeholder="${can('outline')?'搜索章节、知识点':'搜索课程名称'}" value="${esc(filter)}" oninput="filter=this.value;$('#tree').innerHTML=outlineHTML()"><div id="tree">${outlineHTML()}</div></div>`
 let lead=`<div class="between wrap"><div class="grow"><div class="meta">第${CNS[r.g]}模块　/　${esc(group().title)}　/　${num(r.j+1)}</div><h2 class="lesson">${esc(u.title)}${u.title==='RAG'?' <span class="muted">检索增强生成</span>':''}</h2></div><div class="row wrap">${active?btn('编辑课程','editUnit()','pen','btn compact') :''}${['outline','activities','docs'].some(k=>canedit(k))?btn('AI 助手','agent()','spark','gentle compact'):''}</div></div>`
 let tip=personal&&!can('teaching','prepare')?'':personal?`<div class="notice between wrap mb"><span>${!who()?'当前为基础版。创建个人版后可自由修改本课程。':who().ver!==hist(p).ver?'基础版已更新，请核对差异后同步。':'已保存个人版，修改仅对你可见。'}</span>${!who()?btn('创建个人版','createOwn()','plus','primary compact'):who().ver!==hist(p).ver?btn('对比更新','syncOwn()','swap','primary compact'):btn('备课笔记','editNotes()','pen','btn compact')}</div>`:issues.length&&step!==3?`<div class="notice between wrap mb"><span>${issues.length} 条评审意见待处理，涉及${[...new Set(issues.map(x=>p.units[x.i].title))].map(esc).join('、')}。</span>${btn('查看意见','tabs(3)','','text')}</div>`:''
-let content=step===0?`<div class="between mt"><h3>课程简介</h3>${btn('PDF 第 '+r.pg+(r.end?'–'+r.end:'')+' 页',`pdfPage(${r.pg})`,'file','text')}</div><p class="desc">${esc(u.desc)}</p>${u.title==='RAG'?diagram(material(u,5)):''}
+let content=step===0?`<div class="between mt"><h3>课程简介</h3>${r.pg?btn('PDF 第 '+r.pg+(r.end?'–'+r.end:'')+' 页',`pdfPage(${r.pg})`,'file','text'):''}</div><p class="desc">${esc(u.desc)}</p>${u.title==='RAG'?diagram(material(u,5)):''}
 <div class="between mt mb"><h3>核心知识点　${pill(u.pts.length+' 项')}</h3>${btn('查看模块目标','goals()','','text')}</div><div class="points">${u.pts.map((s,i)=>`<div><span>${num(i+1)}</span>${esc(s)}</div>`).join('')}</div>${personal&&unit().notes?`<h3 class="mt">备课笔记</h3><p class="pre">${esc(unit().notes)}</p>`:''}`:step==1?activityHTML():step==2?materialHub():personal?classFB():reviewHTML()
 return header+`<div class="workspace">${side}<div id="unitPane" class="panel"><div class="tabs">${stage.map((s,i)=>!allowedSteps().includes(i)?'':`<button class="${step===i?'on':''}" onclick="tabs(${i})">${s}${i===3&&!personal&&issues.length?pill(issues.length,'orange'):''}</button>`).join('')}</div><div class="pad">${tip}${lead}${content}${allowedSteps().some(i=>i>step)?`<div class="end between wrap"><small>${personal?'个人备课空间':canedit()?'变更自动保存在本浏览器':'当前版本只读'}</small>${btn(stage[allowedSteps().find(i=>i>step)],`tabs(${allowedSteps().find(i=>i>step)})`,'','gentle')}</div>`:''}</div></div></div>`
 }
-function brief(){let p=pro(),s=stories[p.story];modal('项目简报',`<h2>${esc(p.name)}</h2><div class="meta mb">项目 ${num(p.id+1)}　课程负责人 ${staff[p.owner]?.[0]||'模拟成员'}</div><h3>学员</h3><p>${esc(p.audience)}</p><h3 class="mt">教学目标</h3><p>${esc(p.goal)}</p>${showBriefExtra(p)}<h3 class="mt">选题依据</h3><p>${p.id===0||p.id>3?esc(s[1]+'。'+s[3]):'根据内部学员反馈更新教学案例。'}</p><div class="notice mt">调研信息与人员为模拟数据。${p.id===0||p.id>3?'基础大纲取自 PDF V6.0。':'此演示课程选用了 PDF 中的部分课程。'}课堂活动、评审记录及素材为演示样例。</div>`,btn('原始大纲',`pdfPage(${p.gs[0].pg})`,'file'))}
+function brief(){let p=pro(),s=stories[p.story];if(p.sampleCourses)return modal('项目简报',`<h2>${esc(p.name)}</h2><h3 class="mt">学员</h3><p>${esc(p.audience)}</p><h3 class="mt">教学目标</h3><p>${esc(p.goal)}</p><div class="notice mt">这是独立的示例项目，包含三门可编辑的课程。</div>`);modal('项目简报',`<h2>${esc(p.name)}</h2><div class="meta mb">项目 ${num(p.id+1)}　课程负责人 ${staff[p.owner]?.[0]||'模拟成员'}</div><h3>学员</h3><p>${esc(p.audience)}</p><h3 class="mt">教学目标</h3><p>${esc(p.goal)}</p>${showBriefExtra(p)}<h3 class="mt">选题依据</h3><p>${p.id===0||p.id>3?esc(s[1]+'。'+s[3]):'根据内部学员反馈更新教学案例。'}</p><div class="notice mt">调研信息与人员为模拟数据。${p.id===0||p.id>3?'基础大纲取自 PDF V6.0。':'此演示课程选用了 PDF 中的部分课程。'}课堂活动、评审记录及素材为演示样例。</div>`,btn('原始大纲',`pdfPage(${p.gs[0].pg})`,'file'))}
 function pdfPage(n){modal(`原始大纲　${n} / 46`, `<img style="display:block;width:100%" src="${pageURL(n)}" alt="PDF 第 ${n} 页">`,(n>4?btn('上一页',`pdfPage(${n-1})`):'')+(n<45?btn('下一页',`pdfPage(${n+1})`):'')+btn('返回','closeModal()','','primary'),840)}
-function goals(){let g=group();modal(g.title,`<div class="meta mb">${g.days} 天　${ref().goal?esc(ref().title)+' 项目目标':'模块目标'}</div><p>${esc(g.desc)}</p><ol>${(ref().goal||g.goal).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`,btn('查看原页',`pdfPage(${ref().goal?ref().pg:g.pg})`,'file'),700)}
+function goals(){let g=group();modal(g.title,`<div class="meta mb">${g.days} 天　${ref().goal?esc(ref().title)+' 项目目标':'模块目标'}</div><p>${esc(g.desc)}</p><ol>${(ref().goal||g.goal).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`,g.pg?btn('查看原页',`pdfPage(${ref().goal?ref().pg:g.pg})`,'file'):'',700)}
 function diagram(s){return `<div class="diagram">${s.split(' → ').map((x,i)=>`<div><span>${I(['file','layers','spark','search','message'][i],23)}</span>${esc(x)}</div>`).join('')}</div>`}
 function editUnit(){let u=unit();modal('编辑课程',input('ttl','课程名称',u.title)+input('desc','课程简介',u.desc,4)+input('pts','知识点，每行一项',u.pts.join('\n'),7)+`<div class="note">变更仅作用于当前版本。已编辑的教学活动和素材保留，请核对关联内容。</div>`,confirmBtn('保存修改','saveUnit()'),640)}
 function saveUnit(){if(!canedit('outline'))return deny();for(let k of ['ttl','desc','pts'])if(!val(k))return invalid(k);let u=unit();Object.assign(u,{title:val('ttl'),desc:val('desc'),pts:lines(val('pts'))});commit('更新课程内容')}
-function commit(s){if(personal)who().date=time();note(actorName()+' · '+s+' · '+unit().title);closeModal();render();toast(s)}
+function commit(s){if(personal)who().date=time();else if(step!==3)StudioHome.edited(pro(),idx);note(actorName()+' · '+s+' · '+unit().title);closeModal();render();toast(s)}
 function agent(defaultK=0){modal('AI 制课助手',`<div class="notice">根据「${esc(unit().title)}」和本节知识点生成示例，确认后再写入。当前为本地模拟。</div><label class="field">生成内容</label>${pick('kind',['课程导语','教学活动',...slides.slice(0,6)],defaultK)}<label class="field">课堂风格</label>${pick('style',['实战优先','基础讲解'])}<div id="draft"></div>`,btn('生成草稿','aiDraft()','spark','primary'),630);const kinds=[...$('#kind').options];for(let o of kinds)o.disabled=!canedit(subPages[Math.min(+o.value,2)]);if(kinds[defaultK].disabled)$('#kind').value=kinds.find(o=>!o.disabled)?.value}
 function aiDraft(){
  let k=+val('kind'),f=val('style')==='0',u=unit(),a=plan(u,f),text=k===0?(f?`从一个问题开始：${material(u,1).split('\n')[0]}本节用对照实验拆解${u.pts.slice(0,4).join('、')}，最后提交一份可复现的操作记录。`:`先建立${u.title}的整体认识，再逐一掌握${u.pts.slice(0,5).join('、')}，通过一份课堂练习检查理解。`):k===1?a.map(x=>`${x[0]}　${x[1]} 分钟\n${x[2]}`).join('\n\n'):(f?'实战任务版\n':'基础讲解版\n')+material(u,k-2)
@@ -269,8 +272,8 @@ const ways=[['spark','从选题生成','根据目标生成项目大纲'],['messa
 let draft,interviewAt=0
 function myWizard(){return accountId===0?state.wizard:state.wizards?.[accountId]}function storeWizard(d){if(accountId===0)state.wizard=d;else{state.wizards??={};state.wizards[accountId]=d}}function keep(){storeWizard(copy(draft));save()}
 function resumeDraft(){draft=copy(myWizard());interviewAt=draft.answers.length;go(7)}
-function start(i=0,way=0,ask=''){if(!canDevelop())return deny()
- draft={i,way,target:stories[i][5],title,ask:ask||stories[i][4],audience:'大学生与转岗开发者',goal:'独立交付一个可运行的 AI 应用，说明技术选型并完成答辩。',evidence:'',answers:[],step:way===1?1:0}
+function start(i=0,way=0,ask='',extra={}){if(!canDevelop())return deny()
+ draft={i,way,target:stories[i][5],title,ask:ask||stories[i][4],audience:'大学生与转岗开发者',goal:'独立交付一个可运行的 AI 应用，说明技术选型并完成答辩。',evidence:'',answers:[],step:way===1?1:0,...extra}
  interviewAt=0;keep();go(7)
 }
 function dfield(key,label,rows=0){return input('w'+key,label,draft[key],rows).replace('id="w'+key+'"',`id="w${key}" oninput="draft.${key}=this.value;keep()"`)}
@@ -284,7 +287,7 @@ function wizard(){
  let body='',side='',a=stories[d.i]
  if(n===0){
  body=`<h2>这次要解决什么教学问题？</h2>${dfield('title','项目名称')}${dfield('ask','需求与选题依据',3)}<div class="between">${btn('Agent 优化选题','refine()','spark','text')}<small>保留项目名，聚焦实战任务</small></div>${dfield('audience','学习对象')}${dfield('goal','可验收的学习目标',2)}<h3 class="mt mb">选择制课方式</h3><div class="spread">${ways.map(([icon,t,s],k)=>`<button class="method ${k===way?'selected':''}" onclick="draft.way=${k};keep();render()">${I(icon,22)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`
- side=`<h3>选题参考</h3>${stories.map((s,j)=>`<button class="hot" onclick="draft.i=${j};draft.target=stories[${j}][5];draft.ask=stories[${j}][4];keep();render()">${pill(s[0],d.i===j?'indigo':'')}<span class="grow">${esc(s[1])}</span>${d.i===j?I('check'):''}</button>`).join('')}<div class="notice mt">${esc(a[3])}</div><p class="note">模拟行业信号。选择后将替换需求描述。</p>`
+ side=`<h3>选题参考</h3>${stories.map((s,j)=>`<button class="hot" onclick="draft.i=${j};delete draft.homeTarget;draft.target=stories[${j}][5];draft.ask=stories[${j}][4];keep();render()">${pill(s[0],d.i===j?'indigo':'')}<span class="grow">${esc(s[1])}</span>${d.i===j?I('check'):''}</button>`).join('')}<div class="notice mt">${esc(a[3])}</div><p class="note">模拟行业信号。选择后将替换需求描述。</p>`
  }else if(n===1&&way===1){
  let end=i>=5
  body=`<div class="between wrap mb"><h2>专家访谈</h2>${pill(Math.min(i,5)+' / 5 已提取','indigo')}</div><div class="progress"><i style="width:${i*20}%"></i></div>
@@ -312,7 +315,7 @@ function refine(){
 }
 function nextWizard(){
  let d=draft
- if(!d.step){for(let k of ['title','ask','audience','goal'])if(!d[k].trim())return invalid('w'+k);d.focus=d.ask;d.target=stories[d.i][5]}
+ if(!d.step){for(let k of ['title','ask','audience','goal'])if(!d[k].trim())return invalid('w'+k);d.focus=d.ask;d.target=d.homeTarget??stories[d.i][5]}
  if(d.step===1){
  for(let k of d.way===2?['task','how','judge']:d.way===3?['evidence']:d.way===0?['goal','focus']:[])if(!d[k]?.trim())return invalid('w'+k)
  if(d.way===1&&d.answers.length<5)return
@@ -324,7 +327,7 @@ function createFromPlan(){
  Object.assign(p,{owner:accountId,name:d.title,goal:d.goal,audience:d.audience,story:d.i,id:state.projs.length,users:0,classes:0,rate:null,teachers:0,status:'研发中',hist:[],last:target,fb:[],issues:[],log:[],brief:copy(d)})
  let a=activities(u),s=outcome()
  a.splice(3,0,{name:'业务案例复现',type:'实战演练',duration:20,must:true,task:s,sco:[{name:'案例讲义',kind:7,parts:[{kind:2,name:'专家实践记录',body:s}]},{name:'迁移考核',kind:6,parts:[{kind:1,name:'独立实践',body:standard()+'\n\n参考答案\n以完整步骤、结果与证据评分。',score:100}]}]});u.activities=a
- state.projs.push(p);includeCreated(1,p.id);storeWizard(null);note(actorName()+'通过'+ways[d.way][1]+'创建项目',p);openProject(p.id,target);toast('已生成 8 个模块，重点课已加入实战演练')
+ state.projs.push(p);includeCreated(1,p.id);StudioHome.edited(p,target);storeWizard(null);note(actorName()+'通过'+ways[d.way][1]+'创建项目',p);openProject(p.id,target);toast('已生成 8 个模块，重点课已加入实战演练')
 }
 
 
@@ -490,7 +493,9 @@ function lessonSlide(u){
 }
 function showBriefExtra(p){return p.brief?`<h3 class="mt">制课方式　${ways[p.brief.way][1]}</h3><div class="pre sm">${esc(p.brief.ask)}\n${esc(p.brief.answers.join('\n')||p.brief.evidence||p.brief.how)}</div>`:''}
 
-initPermissions();if(location.hash==='#permissions'&&can(5))page=5;render();window.addEventListener('hashchange',()=>{if(location.hash==='#permissions'&&can(5))go(5)})
+initPermissions()
+if(new URLSearchParams(location.search).get('demo')==='new'&&roleById(0)?.members.includes(4))setRole(0,4)
+if(location.hash==='#permissions'&&can(5))page=5;render();window.addEventListener('hashchange',()=>{if(location.hash==='#permissions'&&can(5))go(5)})
 
 
 

@@ -1,20 +1,3 @@
-
-function layoutPicker(){
-  return `<div class="layout-choice" role="group" aria-label="工作台布局">${[['B','选题优先'],['C','三栏并排']].map(([key,title])=>
-    `<button onclick="selectStudioLayout('${key}')" aria-label="方案 ${key} · ${title}" title="方案 ${key} · ${title}" aria-pressed="${studioLayout()===key}">${key}<span>${title}</span></button>`).join('')}</div>`
-}
-function selectStudioLayout(key){
-  if(page!==0||key===studioLayout())return
-  const url=new URL(location.href)
-  url.searchParams.set('layout',key)
-  url.hash=''
-  try{history.replaceState(null,'',url)}
-  catch{location.assign(url);return}
-  const prompt=document.getElementById('request')?.value
-  render()
-  if(prompt&&document.getElementById('request'))document.getElementById('request').value=prompt
-  document.querySelector(`.layout-choice [aria-pressed="true"]`)?.focus({preventScroll:true})
-}
 // Avoid replacing records under an open editor: the form may refer to an array position.
 let pendingStudioState=false
 function refreshStudioState(){
@@ -24,6 +7,7 @@ function refreshStudioState(){
   const value=JSON.parse(saved)
   if(!value?.roles||!value?.lib||!value?.projs)return
   state=value
+  StudioHome.initCourses()
   pendingStudioState=false
   if(!activeRole())setRole(0)
 }

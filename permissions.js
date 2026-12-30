@@ -78,6 +78,7 @@ function initPermissions(){
     }
     state.studioModules=1
   }
+  StudioHome.initCourses()
   // Stable IDs preserve scoped selections when resources are reordered or renamed.
   state.projs.forEach((p,i)=>{p.owner??=[0,5,4,8][i]??0})
   state.lib.forEach((a,i)=>{

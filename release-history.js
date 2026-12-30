@@ -1,4 +1,5 @@
 const studioVersions = [
+  {"version":"v1.2.0","description":"研究员首页改为星知 Super Agent，按个人编辑记录展示课程文件夹或首次使用的三张任务卡。保留两个历史访问入口。"},
   {"version":"v1.1.3","description":"更新星知Studio 字标和侧栏排版，为工作台和访谈萃取中的星知 Agent 启用星环图标。"},
   {"version":"v1.1.2","description":"将智能体中心移至资源中心下方、系统设置上方，保留 Agent 构建和 Memory 管理的顺序与权限。"},
   {"version":"v1.1.1","description":"导航独立加载星知矢量标志，避免浏览器扩展改写标签页图标时影响页面。"},
