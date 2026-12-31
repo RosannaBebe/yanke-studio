@@ -2,7 +2,7 @@
 // converted into editable activities. Course publication remains a separate review.
 const CoursePlan = (() => {
   const engine=OutlineEngine
-  const steps=['学员画像','教学起点','大纲编排','新知新技扫描','大纲审核']
+  const steps=['学员画像与教学目标分析','教学起点','大纲编排','新知新技扫描','大纲审核']
   const scores=['未掌握','需引导','已掌握']
   const trends=['常规','新兴','未判断是否新兴']
   const methods={teach:'教授方式',train:'训练方式',material:'建议材料',check:'验收标准'}
@@ -51,7 +51,7 @@ const CoursePlan = (() => {
       <div class="sy-head"><div class="row wrap"><h1>${editing?'生成课程大纲':s.phase==='review'?'课程大纲审核':'课程大纲'}</h1>
       ${pill(statusText,s.phase==='returned'?'orange':['approved','production'].includes(s.phase)?'green':'indigo')}</div>
       <span class="sy-save">${I('spark',16)} 星知 Agent · 本地模拟${editing?'　草稿自动保存在此浏览器':''}</span></div>
-      <ol class="sy-steps">${steps.map((x,i)=>`<li class="${i===n?'now':i<n?'past':''}" ${i===n?'aria-current="step"':''}><button ${i<n&&editing?`onclick="CoursePlan.back(${i})"`:'disabled'}><i>${i<n?I('check',15):i+1}</i>${x}</button></li>`).join('')}</ol>
+      <ol class="sy-steps">${steps.map((x,i)=>`<li class="${i===n?'now':i<n?'past':''}" ${i===n?'aria-current="step"':''}><button ${i<n&&editing?`onclick="CoursePlan.back(${i})"`:'disabled'}><i>${i<n?I('check',15):i+1}</i><span>${x.replace('与','与<wbr>')}</span></button></li>`).join('')}</ol>
       ${s.phase==='returned'&&can('review')?`<div class="sy-alert"><b>第 ${s.rounds.length} 轮退回意见</b>　${esc(s.rounds.at(-1).comment)} ${button('查看送审稿',`history(${s.rounds.length-1})`,'','text')}</div>`:''}
       ${[profile,diagnosis,outline,studyUI.scan,review][n](s)}</div>`
   }

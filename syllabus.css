@@ -7,7 +7,7 @@
 .sy-save{font-size:13px;gap:6px}
 .sy-head{margin:4px 0 22px}
 .sy-steps{margin:0 0 22px;padding:18px clamp(16px,3.4vw,56px);background:white;border:1px solid var(--line);border-radius:14px;list-style:none}
-.sy-steps li:not(:last-child){flex:1}
+.sy-steps li:not(:last-child){flex:1 0 auto}
 .sy-steps li:not(:last-child)::after{content:'';height:1px;flex:1;background:var(--line)}
 .sy-steps .past:not(:last-child)::after{background:#c5d2ff}
 .sy-steps button{font-weight:550;font-size:14px;color:var(--muted);gap:9px}
@@ -105,14 +105,21 @@
   .sy-chapters{position:static}
   .sy-review>div:last-child{grid-row:1}
 }
+@media(min-width:701px) and (max-width:1024px){
+  .sy-steps{padding-inline:14px}
+  .sy-steps,.sy-steps li{gap:7px}
+  .sy-steps button{font-size:13px;gap:6px}
+}
 @media(max-width:700px){
   .sy{--sy-pad:16px}
   .sy-head{gap:6px;margin:0 0 14px}
   .sy-head h1{font-size:22px}
   .sy-save{font-size:12px}
   .sy-steps{gap:0;justify-content:space-around;padding:13px 2px;margin-bottom:16px}
-  .sy-steps li{flex:1;justify-content:center}
+  .sy-steps li{justify-content:center;align-self:flex-start}
+  .sy-steps li:not(:last-child){flex:none}
   .sy-steps button{flex-direction:column;gap:5px;font-size:clamp(10px,2.9vw,13px)}
+  .sy-steps li:first-child span{max-width:7em;white-space:normal;word-break:keep-all;overflow-wrap:normal}
   .sy-steps li::after{display:none}
   .sy-steps i{width:23px;height:23px}
   .sy-grid{grid-template-columns:1fr}
