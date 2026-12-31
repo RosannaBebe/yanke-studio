@@ -11,6 +11,9 @@ const MaterialStudio=(()=>{
   const act=(label,fn,icon='',cl='btn')=>btn(label,'MaterialStudio.'+fn,icon,cl)
   const title=(h,p='')=>`<div><h2>${esc(h)}</h2>${p?`<p>${esc(p)}</p>`:''}</div>`
   let part=0,slide=0,sourceTab=false,busy=false,exporting=false
+  let change=null,sample=0
+  const hasTheme=id=>Number.isInteger(id)&&!!DesignSlides.themes[id]
+  const choosing=s=>s.created?!!change:s.phase==='template'
   function start(request,docs){
     if(!allowed()||!can(0,'agent')){deny();return false}
     const kit=engine.init(request,docs)
@@ -29,6 +32,7 @@ const MaterialStudio=(()=>{
   function open(id,i=0){
     const p=state.projs[id]
     if(!p?.kit||!canAccessProject(p)||!can('docs')||!can('activities')||!can('outline')||(!p.kit.created&&!allowed()))return deny()
+    change=null;sample=0
     pid=id;idx=i;p.kit.active=i;part=0;slide=0;sourceTab=false;go(13)
   }
   function refresh(top=false){
@@ -41,12 +45,13 @@ const MaterialStudio=(()=>{
     save();refresh(top)
   }
   function screen(){
-    const s=d(),n=s.created?2:s.phase==='confirm'?1:0
+    const s=d(),n=choosing(s)?2:s.created?3:s.phase==='confirm'?1:0
+    const steps=['资料与访谈','确认大纲','选择模板','教学材料']
     return `<div class="mk">
       <div class="mk-header"><div><h1>按大纲生成材料</h1><p>${esc(s.title)}　·　本地模拟</p></div>
-        <div class="mk-progress">${['资料与访谈','确认大纲','教学材料'].map((v,i)=>`<span class="${i===n?'on':i<n?'past':''}"><b>${i<n?I('check',15):i+1}</b>${v}</span>`).join('')}</div>
+        <div class="mk-progress">${steps.map((v,i)=>`<span ${i===n?'aria-current="step"':''} class="${i===n?'on':i<n?'past':''}"><b>${i<n?I('check',15):i+1}</b>${v}</span>`).join('')}</div>
       </div>
-      ${n===2?results(s):`<div class="mk-grid"><section class="mk-main panel">${n?confirmation(s):interview(s)}</section>${side(s)}</div>`}
+      ${n===3?results(s):n===2?templates(s):`<div class="mk-grid"><section class="mk-main panel">${n?confirmation(s):interview(s)}</section>${side(s)}</div>`}
     </div>`
   }
   const agent=()=>`<div class="mk-agent">${bot}<b>星知 <span>Super Agent</span></b></div>`
@@ -108,7 +113,7 @@ const MaterialStudio=(()=>{
       <div class="mk-dialog">
       ${entries.length?`<details class="mk-history"><summary>查看访谈记录 · ${entries.length} 轮</summary>${entries.map(x=>`<p>${esc(x.q)}</p><div class="mk-reply">${esc(x.a)}</div>`).join('')}</details>
       <div class="mk-reply">${esc(engine.clip(entries.at(-1).a,200))}</div>`:
-      `<div class="mk-note">${s.lessons.length?'已识别 '+s.lessons.length+' 节课，将从「'+esc(engine.clip(s.lessons[0].title,62))+'」开始。':'我会先核对大纲、学员情况和授课条件，确认后再做第一节课的材料。'}</div>`}
+      `<div class="mk-note">${s.lessons.length?'已识别 '+s.lessons.length+' 节课，将从「'+esc(engine.clip(s.lessons[0].title,62))+'」开始。':'我会先核对大纲、学员情况和授课条件，再请您选择课件模板。'}</div>`}
       <h2>${q}</h2><p>${hint}</p>
       <div class="mk-answers">${choices.map((v,i)=>act(v,`respond(${i})`,'','mk-choice')).join('')}</div>
       </div>
@@ -143,7 +148,7 @@ const MaterialStudio=(()=>{
     d().original=original;d().phase='confirm';d().ask='';sync(true)
   }
   function confirmation(s){
-    return `${agent()}<div class="mk-check">${title('按这份大纲制作第一节课？','保留原有课序。确认后先生成课件、讲义和测、学、练、评所需的配套材料。')}
+    return `${agent()}<div class="mk-check">${title('请核对课节顺序和引用资料','确认后，先选择整门课的 PPT 模板，再制作第一节的课件、讲义和配套材料。')}
     ${engine.next(s)?`<div class="mk-note">${s.original?'已选择沿用原大纲。':''}未提供的内容按示例准备${s.facts.minutes?'':'，首课暂按 45 分钟安排'}。${act('继续访谈','ask(null)','','text sm')}</div>`:''}
     <div class="mk-outline">${s.lessons.map((l,i)=>{
       const refs=engine.matches(s,i)
@@ -153,7 +158,7 @@ const MaterialStudio=(()=>{
       ${s.docs.some((_,k)=>s.primary!==k)?act('选择资料段落',`pick(${i})`,'cite','text sm'):''}</details>`
     }).join('')}</div></div>
     <div class="mk-foot"><div class="row wrap">${act('修改大纲',"ask('outline')",'pen','text sm')}${act('补充说明',"ask('update')",'message','text sm')}</div>
-      ${act('确认大纲，生成第一节课','produce()','spark','primary')}</div>`
+      ${act('确认大纲，选择模板','selectTemplate()','layers','primary')}</div>`
   }
   function pick(i){
     if(!drafting())return
@@ -178,11 +183,94 @@ const MaterialStudio=(()=>{
     sync()
   }
 
-  function produce(){
-    if(!writable()||busy)return deny()
+  // Keep the chosen template on the course. A preview never rewrites a saved pack.
+  const styled=(file,theme,index)=>({...file,design:true,studio:true,theme,lessonNumber:index+1})
+  function currentPack(s){
+    const pack=s.packs[s.active]
+    if(!hasTheme(s.theme))return pack
+    return {...pack,files:pack.files.map(f=>f.kind===0?styled(f,s.theme,s.active):f)}
+  }
+  function selectTemplate(next=false){
+    if(!writable()||busy||choosing(d()))return
+    const s=d()
+    sample=0
+    if(s.created){
+      if(next&&!s.lessons[s.created])return
+      change={next,choice:s.theme}
+      return refresh(true)
+    }
+    if(s.phase!=='confirm'||!s.lessons.length)return
+    s.phase='template'
+    sync(true)
+  }
+  function templates(s){
+    const index=change&&!change.next?s.active:s.created
+    const blocks=s.packs?.[index]?.files[0].blocks||LessonBuilder.opening(s,index)
+    const selected=change?change.choice:s.choice
+    const valid=hasTheme(selected),preview=valid?selected:0
+    const fileFor=id=>styled({blocks,preview:!s.packs?.[index]},id,index)
+    const apply=change&&!change.next?'应用到整门课':index?'开始制作第 '+(index+1)+' 节':'开始制作第一节'
+    return `<section class="panel mk-template">
+      ${title('选择课程模板',s.created?'模板会应用到整门课的 PPT，保留已有内容。':'选一次模板，整门课的 PPT 都会沿用。')}
+      <div class="mk-gallery">
+        ${DesignSlides.options(selected,fileFor,'MaterialStudio.choose')}
+        <div class="mk-display">
+          <div class="between wrap"><b aria-live="polite">${valid?'已选':'示例'} · ${DesignSlides.themes[preview][0]}</b>
+            <div class="mk-pages">${['封面','内页'].map((v,i)=>`<button aria-pressed="${sample===i}" onclick="MaterialStudio.preview(${i})">${v}</button>`).join('')}</div>
+          </div>
+          ${DesignSlides.art(fileFor(preview),sample)}
+        </div>
+      </div>
+      <div class="mk-foot">
+        ${act(s.created?'返回教学材料':'返回确认大纲','back()')}
+        <div class="row wrap">${valid?'':'<small>请先选择一套模板</small>'}
+          <button class="primary" ${valid&&writable()?'':'disabled'} onclick="MaterialStudio.apply()">${I(change&&!change.next?'check':'spark',17)}${apply}</button>
+        </div>
+      </div>
+    </section>`
+  }
+  function choose(id){
+    if(!writable()||!choosing(d())||!hasTheme(id))return
+    if(change)change.choice=id
+    else{d().choice=id;save()}
+    render()
+    $('.mk-gallery .cd-options [aria-pressed=true]')?.focus({preventScroll:true})
+  }
+  function preview(i){
+    if(!allowedHere()||!choosing(d())||![0,1].includes(i))return
+    sample=i;render()
+    $('.mk-display [aria-pressed=true]')?.focus({preventScroll:true})
+  }
+  function back(){
+    if(!allowedHere()||!choosing(d()))return
+    if(change){change=null;return refresh(true)}
+    confirm(d().original)
+  }
+  function apply(){
+    if(!writable()||busy||!choosing(d()))return
+    const s=d(),theme=change?change.choice:s.choice
+    if(!hasTheme(theme))return
+    if(!change||change.next)return produce(theme)
+    change=null
+    if(s.theme!==theme){
+      s.theme=theme
+      StudioHome.edited(pro(),s.active)
+      note(actorName()+' 将课程模板设为「'+DesignSlides.themes[theme][0]+'」')
+    }
+    refresh(true)
+  }
+  function nextLesson(){
+    if(!writable()||busy||choosing(d()))return
+    const s=d()
+    if(!s.created||!s.lessons[s.created])return
+    if(!hasTheme(s.theme))return selectTemplate(true)
+    produce(s.theme)
+  }
+  function produce(theme){
     const s=d(),p=pro(),i=s.created
-    if(!s.lessons[i]||(!i&&s.phase!=='confirm'))return
+    if(!hasTheme(theme)||!s.lessons[i])return
     const pack=LessonBuilder.make(s,i)
+    s.theme=theme;delete s.choice;change=null
     p.audience=[s.facts.audience,s.facts.base].filter(Boolean).join(' · ')||'未指定'
     p.goal=s.facts.detail||pack.objective
     if(!i){
@@ -196,11 +284,11 @@ const MaterialStudio=(()=>{
       list:p.units.map((u,j)=>({title:u.title,id:j,g:0,j}))}]
     part=0;slide=0;idx=i;p.last=i
     StudioHome.edited(p,i)
-    note(actorName()+' 确认大纲，制作了第 '+(i+1)+' 节课的教学材料')
+    note(actorName()+' 使用「'+DesignSlides.themes[theme][0]+'」制作了第 '+(i+1)+' 节课的教学材料')
     refresh(true)
   }
   function results(s){
-    const pack=s.packs[s.active],file=pack.files[part]
+    const pack=currentPack(s),file=pack.files[part]
     return `<div class="mk-produced"><div>${title('第 '+(s.active+1)+' 节　'+pack.name,pack.minutes+' 分钟　·　'+pack.files.length+' 份材料　·　'+pack.refs.length+' 条引用')}
       <div class="mk-stages">${pack.stages.map((x,i)=>act(x.label+'　'+x.minutes+' 分钟',`view(${[2,1,3,4][i]})`,'','mk-stage')).join('')}</div></div>
       <div class="row wrap">${btn(writable()?'在项目中编辑':'在项目中查看',`openProject(${pid},${s.active},2)`,'pen')}${act('下载整包','download()','folder','primary')}</div></div>
@@ -210,18 +298,20 @@ const MaterialStudio=(()=>{
       ${pack.lab?act('打开离线实验','experiment()','tech','mk-lab'):''}
       <div class="mk-lesson-list"><h3>已确认的大纲</h3>
       ${s.lessons.map((l,k)=>`<button ${k>=s.created?'disabled':''} aria-pressed="${s.active===k}" onclick="MaterialStudio.lesson(${k})">${num(k+1)} <span>${esc(l.title)}</span>${k<s.created?I('check',14):''}</button>`).join('')}
-      ${s.created<s.lessons.length&&writable()?act('生成第 '+(s.created+1)+' 节材料','produce()','plus','gentle'):''}</div></section>
-      <section class="mk-preview panel"><div class="between wrap">${title(file.title,part?'可编辑 Word 文档':file.blocks.length+' 页 · 可编辑 PowerPoint')}
-      ${act('下载 '+(part?'DOCX':'PPTX'),`download(${part})`,'file','btn')}</div>
-      ${part?`<div class="mk-paper">${file.blocks.map(([h,b],k)=>`<h3>${num(k+1)}　${esc(h)}</h3><p>${esc(b)}</p>`).join('')}</div>`:deckView(pack,file)}
+      ${s.created<s.lessons.length&&writable()?act('生成第 '+(s.created+1)+' 节材料','nextLesson()','plus','gentle'):''}</div></section>
+      <section class="mk-preview panel"><div class="between wrap">${title(file.title,part?'可编辑 Word 文档':file.blocks.length+' 页 · '+(file.design?DesignSlides.themes[file.theme][0]+' · ':'')+'可编辑 PowerPoint')}
+      <div class="row wrap">${!part&&writable()?act(file.design?'更换模板':'选择模板','selectTemplate()','layers','btn'):''}
+      ${act('下载 '+(part?'DOCX':'PPTX'),`download(${part})`,'file','btn')}</div></div>
+      ${part?`<div class="mk-paper">${file.blocks.map(([h,b],k)=>`<h3>${num(k+1)}　${esc(h)}</h3><p>${esc(b)}</p>`).join('')}</div>`:deckView(file)}
       ${part===3&&pack.lab?act('打开离线实验','experiment()','tech','gentle'):''}
       <div class="mk-foot"><small>此处保留生成稿，在课程项目中可继续修改副本。</small>${act('查看原大纲','original()','list','text sm')}</div>
       </section></div>`
   }
-  function deckView(pack,file){
+  function deckView(file){
     const [h,b,phase]=file.blocks[slide]
-    return `<div class="mk-slide ${slide?'':'cover-page'}"><div>星知 Studio　 /　 ${esc(phase)}</div><h2>${esc(h)}</h2><p>${esc(b)}</p><small>${num(slide+1)}　/　${num(file.blocks.length)}</small></div>
-    <div class="mk-pages">${file.blocks.map((v,i)=>`<button aria-pressed="${i===slide}" onclick="MaterialStudio.view(0,${i})">${num(i+1)} ${esc(v[2])}</button>`).join('')}</div>`
+    const art=file.design?DesignSlides.art(file,slide):`<div class="mk-slide ${slide?'':'cover-page'}"><div>星知 Studio　 /　 ${esc(phase)}</div><h2>${esc(h)}</h2><p>${esc(b)}</p><small>${num(slide+1)}　/　${num(file.blocks.length)}</small></div>`
+    return `${art}
+    <div class="mk-pages">${file.blocks.map((v,i)=>`<button aria-pressed="${i===slide}" onclick="MaterialStudio.view(0,${i})">${num(i+1)} ${i===0?'封面':esc(v[2])}</button>`).join('')}</div>`
   }
   function view(k,i=0){
     if(!allowedHere())return
@@ -245,10 +335,11 @@ const MaterialStudio=(()=>{
   async function download(k=-1){
     if(!allowedHere()||exporting)return
     exporting=true;toast('正在准备下载…')
-    try{await MaterialExport.exportPack(d().packs[d().active],k);toast('材料已生成，正在下载')}
+    try{await MaterialExport.exportPack(currentPack(d()),k);toast('材料已生成，正在下载')}
     catch(e){console.error(e);toast('导出失败，请重新加载页面再试')}
     finally{exporting=false}
   }
-  return {start,open,pending,allowed,screen,original,inspect,use,attach,upload,type,respond,ask,confirm,pick,pin,exclude,produce,
+  return {start,open,pending,allowed,screen,original,inspect,use,attach,upload,type,respond,ask,confirm,pick,pin,exclude,
+    selectTemplate,choose,preview,back,apply,nextLesson,
     view,lesson,experiment,saveLab,download}
 })()

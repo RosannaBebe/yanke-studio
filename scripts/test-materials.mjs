@@ -47,4 +47,76 @@ assert.equal(engine.insist('不用优化，直接生成'),true)
 const short=engine.init('第一节 向量检索',[])
 assert.equal(build.make(short,0).minutes,45)
 assert.equal(engine.next(short),'detail')
-console.log('Material interview, source mapping, teacher overrides, first lesson and practical tasks passed.')
+// Both uploaded and reviewed outlines must stop before lesson production.
+const studioSrc=['slide-layout','design-slides','studio'].map(name=>readFileSync(new URL('../materials/'+name+'.js',import.meta.url),'utf8')).join('\n')
+const noop=()=>{},yes=()=>true
+const project={units:[{}],kit:engine.init('沿用原大纲，跳过访谈',attached)}
+const exported=[]
+const [studio,slides,design]=runInNewContext(studioSrc+'\n;[MaterialStudio,SlideLayout,DesignSlides]',{
+  MaterialPlan:engine,LessonBuilder:build,page:13,idx:0,pro:()=>project,pendingStudioState:false,
+  canDevelop:yes,canAccessProject:yes,can:yes,locked:()=>false,window:{scrollTo:noop},StudioHome:{edited:noop},
+  save:noop,closeModal:noop,render:noop,$:noop,time:noop,actorName:noop,note:noop,toast:noop,
+  num:i=>String(i).padStart(2,'0'),MaterialExport:{exportPack:(p,k)=>exported.push([p,k])}
+})
+const kit=project.kit
+studio.confirm(true)
+studio.apply()
+studio.selectTemplate()
+assert.equal(kit.phase,'template')
+studio.apply()
+studio.choose(-1)
+studio.nextLesson()
+assert.equal(kit.created,0)
+studio.choose(0)
+studio.preview(1)
+assert.equal(kit.packs,undefined)
+studio.back()
+assert.equal(kit.phase,'confirm')
+assert.equal(kit.original,true)
+studio.selectTemplate()
+studio.apply()
+assert.equal(kit.created,1)
+assert.equal(kit.theme,0)
+assert.deepEqual(kit.packs[0].files[0].blocks.slice(0,2),build.opening(kit,0))
+studio.nextLesson()
+assert.equal(kit.created,2)
+const saved=JSON.stringify([kit.packs,project.units])
+for(const theme of design.themes.keys()){
+  studio.selectTemplate()
+  studio.choose(theme)
+  studio.apply()
+  for(const index of [0,1]){
+    studio.lesson(index)
+    await studio.download(0)
+    await studio.download()
+    assert.deepEqual(exported.map(([,k])=>k),[0,-1])
+    for(const [pkg] of exported.splice(0)){
+      const file=pkg.files[0]
+      assert.equal(file.theme,theme)
+      assert.equal(file.lessonNumber,index+1)
+      assert.ok(file.studio&&file.design)
+      assert.equal(pkg.files[1],kit.packs[index].files[1])
+      for(const [i,[h,b]] of file.blocks.entries()){
+        const text=[]
+        slides.paint({addText:t=>text.push(t),addShape:noop},file,i)
+        assert.ok(text.includes(h)&&text.includes(b))
+      }
+    }
+  }
+}
+assert.equal(JSON.stringify([kit.packs,project.units]),saved)
+// Legacy kits can be viewed unchanged and require a choice before creating more lessons.
+delete kit.theme
+kit.lessons.push({title:'第三节',detail:''})
+studio.nextLesson()
+studio.apply()
+assert.equal(kit.created,2)
+studio.choose(3)
+studio.back()
+assert.equal(kit.theme,undefined)
+studio.nextLesson()
+studio.choose(3)
+studio.apply()
+assert.equal(kit.theme,3)
+assert.equal(kit.created,3)
+console.log('Material interview, source mapping, template selection, lesson generation and course-wide styling passed.')

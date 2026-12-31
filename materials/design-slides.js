@@ -17,7 +17,7 @@ const DesignSlides=(()=>{
     }
     const code=/GET |<\w|color:/.test(example)
     box(0,0,1280,720,bg)
-    const folio=num(i+1)+'   /   '+num(blocks.length)
+    const folio=file.preview?num(i+1):num(i+1)+'   /   '+num(blocks.length)
     if(!i){
       const cover=(x,y,w,fg=ink)=>{
         text(phase,x,y,w,48,28,fg===ink?a:fg,true)
@@ -46,7 +46,7 @@ const DesignSlides=(()=>{
         text(phase,70,100,680,60,32,a,true)
         text(title,70,206,735,249,76,ink,true,0)
         text(body,74,500,720,118,32,ink,false,1)
-        text(file.section===1?'00':'01',808,151,405,430,290,a,true,-1,false,true)
+        text(file.lessonNumber?num(file.lessonNumber):file.section===1?'00':'01',808,151,405,430,290,a,true,-1,false,true)
       }else{
         box(0,0,1280,525,strong)
         text(phase,78,73,1020,60,32,'BCE5CC',true)
@@ -62,6 +62,14 @@ const DesignSlides=(()=>{
     if(t===2)box(68,98,1144,3,a)
     if(t===0)box(0,0,16,720,a)
     if(t===3)box(67,104,84,8,a)
+    // Outline-based material packs contain a title and body, without a separate example.
+    if(example==null){
+      text(title,68,132,1144,110,54,ink,true,0)
+      box(68,268,1144,372,t===3?strong:tint)
+      box(68,268,8,372,a)
+      text(body,114,318,1052,284,38,t===3?white:ink,false,1)
+      return items
+    }
     // Pair the example with the result it actually describes. After a free-form
     // edit, use a text slide if the example no longer has a supported structure.
     const notice=example.match(/^<h1>([^<]+)<\/h1>\n<time datetime="[^"]+">([^<]+)<\/time>\n<p>([^<]+)<\/p>$/)
@@ -117,5 +125,10 @@ const DesignSlides=(()=>{
       return `<span style="${style}">${esc(o.value)}</span>`
     }).join('')}</div>`
   }
-  return {themes,layout,art}
+  function options(selected,fileFor,action){
+    return `<div class="cd-options" role="group" aria-label="课程模板">${themes.map(([name],i)=>
+      `<button aria-label="${name}" aria-pressed="${selected===i}" onclick="${action}(${i})">
+        ${art(fileFor(i))}<span>${name}</span>${selected===i?`<i>${I('check',14)}</i>`:''}</button>`).join('')}</div>`
+  }
+  return {themes,layout,art,options}
 })()

@@ -164,8 +164,7 @@ const CourseDesign=(()=>{
     return `<div class="cd-style">
       <h2>选择整门课的 PPT 风格</h2>
       <p>导学课和各节课件共用一套模板。更换风格会同步更新所有页面，保留已编辑的文字。</p>
-      <div class="cd-options">${styles.map(([name],i)=>`<button aria-pressed="${pick===i}" onclick="CourseDesign.choose(${i})">
-        ${art(file(k,i,pages))}<span>${name}</span>${pick===i?`<i>${I('check',14)}</i>`:''}</button>`).join('')}</div>
+      ${DesignSlides.options(pick,i=>file(k,i,pages),'CourseDesign.choose')}
       <div class="cd-sample">${art(file(k,pick,pages))}</div>
       <div class="between wrap"><small>封面预览　·　16:9</small>${button(d.theme===null?'使用此风格并开始制作':'应用到整门课','apply()','spark','primary')}</div></div>`
   }

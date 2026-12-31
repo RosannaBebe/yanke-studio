@@ -40,12 +40,18 @@ const LessonBuilder=(()=>{
   function profile(subject){
     return profiles.find(([re])=>re.test(subject))?.[1]
   }
+  // The preview uses only the confirmed outline. No materials or activities are created here.
+  function opening(d,index){
+    const lesson=d.lessons[index],topic=clip(lesson.title,70)
+    const objective=clip((index===0&&d.facts.detail)||lesson.detail||'完成「'+topic+'」的示范任务，并独立复现关键步骤。',280)
+    const subtitle=lesson.title===d.title?lesson.chapter||'测 · 学 · 练 · 评':d.title
+    return [[topic,clip(subtitle,80),'第 '+(index+1)+' 节'],['学完这节课，你能做什么？',objective,'本节目标']]
+  }
   function make(d,index){
     const lesson=d.lessons[index],f=d.facts,refs=matches(d,index),name=lesson.title
     const subject=name+' '+lesson.detail
     const mode=profile(subject)||profile(d.title)
-    const topic=clip(name,70)
-    const objective=clip((index===0&&f.detail)||lesson.detail||'完成「'+topic+'」的示范任务，并独立复现关键步骤。',280)
+    const first=opening(d,index),topic=first[0][0],objective=first[1][1]
     const example=refs[0]?.body||lesson.detail||objective
     const content={...(mode||{
       case:'怎样判断「'+topic+'」的成果符合要求？',
@@ -81,8 +87,6 @@ const LessonBuilder=(()=>{
       ['迁移说明 · 15 分','在新情境独立完成任务，说明仍然适用的条件。']
     ]
     const deck=[
-      ['导入',topic,content.case],
-      ['本节目标','交付一份可复现的成果',objective],
       ['测','先预测，再验证',content.case+'\n写下你的判断和依据，指出需要哪一份证据。'],
       ['学','拆解关键原理',content.concept],
       ...(!knowledge&&lesson.detail&&lesson.detail!==objective?[['学','大纲要点',clip(lesson.detail,160)]]:[]),
@@ -99,7 +103,7 @@ const LessonBuilder=(()=>{
       ['评','复现与反馈','练习','同伴按照量表复现并评分。根据反馈再修订一次，说明改动依据。']
     ].map(([label,title,type,task],i)=>({label,title,type,task,minutes:durations[i]}))
     const files=[
-      {title:'授课课件',kind:0,stage:1,blocks:deck.map(([phase,h,b])=>[h,b,phase])},
+      {title:'授课课件',kind:0,stage:1,blocks:first.concat(deck.map(([phase,h,b])=>[h,b,phase]))},
       {title:'课程讲义',kind:7,stage:1,blocks:[
         ['本节目标',objective],['学习准备',[f.audience,f.base,setup].filter(Boolean).join(' · ')+'\n'+intro+'\n'+stages.map(x=>x.label+' · '+x.minutes+' 分钟').join('　')],
         ['核心概念',content.concept],...(lesson.detail?[['大纲要点',lesson.detail]]:[]),
@@ -117,5 +121,5 @@ const LessonBuilder=(()=>{
       sco:pack.files.filter(file=>file.stage===i).map(f=>({kind:f.kind,name:pack.name+' · '+f.title,
         parts:f.blocks.map(([name,body])=>({name,body,kind:f.kind===6?1:2,...(f.kind===6?{score:100}:{})}))}))}))
   }
-  return {make,activitiesFor,profile}
+  return {opening,make,activitiesFor,profile}
 })()
