@@ -3,6 +3,7 @@
 const CourseDesign=(()=>{
   const names=['课程介绍','导学课 PPT','课件 PPT','配套讲义']
   const art=DesignSlides.art,styles=DesignSlides.themes
+  const featured=TemplateLibrary.filter().slice(0,3)
   const button=(label,fn,ico='',cls='btn')=>btn(label,'CourseDesign.'+fn,ico,cls)
   const icon=(ico,title,fn,cls='')=>ic(ico,title,'CourseDesign.'+fn,cls)
   const ppt=k=>k===1||k===2
@@ -31,7 +32,7 @@ const CourseDesign=(()=>{
     d??={tab:0,theme:null,index:[0,0,0,0],work:[DesignPlan.intro(m),[],[],[]],history:[],job:null}
     if(p)p.units[0].design=d
     chooser=ppt(d.tab)&&d.theme===null
-    pick=d.theme??0;drawer='';preview=false;previous=null;openChapters=new Set([0])
+    pick=d.theme??featured[0].id;drawer='';preview=false;previous=null;openChapters=new Set([0])
     go(16)
     if(route)history.pushState(null,'',p?'#design-'+p.id:'#design-demo')
     persist()
@@ -134,7 +135,7 @@ const CourseDesign=(()=>{
     if(!active())return
     if(timer)return toast('请先暂停制作，再切换风格')
     if(d.theme===null&&!ppt(d.tab))d.tab=1
-    pick=d.theme??0;chooser=true;preview=false;panel('');renderStage()
+    pick=d.theme??featured[0].id;chooser=true;preview=false;panel('');renderStage()
   }
   function choose(i){
     if(!active()||!chooser||!styles[i])return
@@ -152,7 +153,7 @@ const CourseDesign=(()=>{
     if(!active()||!Number.isInteger(k)||!names[k])return
     panel('')
     if(timer)pause()
-    chooser=ppt(k)&&d.theme===null;pick=d.theme??0;preview=false;d.tab=k
+    chooser=ppt(k)&&d.theme===null;pick=d.theme??featured[0].id;preview=false;d.tab=k
     if(k>=2)openChapters.add(0)
     const chapter=$('.cd-tree details')
     if(k>=2&&chapter)chapter.open=true
@@ -160,13 +161,12 @@ const CourseDesign=(()=>{
   }
   function stylePanel(){
     const k=ppt(d.tab)?d.tab:1
-    const pages=d.work[k].length?d.work[k]:[[k===1?m.short:m.l.title,k===1?'从「'+m.l.title+'」开始':m.c.title,k===1?'课程导学':'第一章 · 第一节']]
+    const pages=d.work[k].length?d.work[k].slice(0,2):[[k===1?m.short:m.l.title,k===1?'从「'+m.l.title+'」开始':m.c.title,k===1?'课程导学':'第一章 · 第一节']]
+    if(pages.length===1)pages.push(['学完后，你能做什么？',m.goal,'学习目标'])
     return `<div class="cd-style">
-      <h2>选择整门课的 PPT 风格</h2>
-      <p>导学课和各节课件共用一套模板。更换风格会同步更新所有页面，保留已编辑的文字。</p>
-      ${DesignSlides.options(pick,i=>file(k,i,pages),'CourseDesign.choose')}
-      <div class="cd-sample">${art(file(k,pick,pages))}</div>
-      <div class="between wrap"><small>封面预览　·　16:9</small>${button(d.theme===null?'使用此风格并开始制作':'应用到整门课','apply()','spark','primary')}</div></div>`
+      ${TemplateGallery.gallery(d,pick,i=>file(k,i,pages),'CourseDesign.choose','选择整门课的 PPT 风格',
+        '导学课和各节课件共用一套模板，更换风格会保留已编辑的文字。')}
+      <div class="between wrap"><small>已选 · ${styles[pick][0]}　·　16:9</small>${button(d.theme===null?'使用此风格并开始制作':'应用到整门课','apply()','spark','primary')}</div></div>`
   }
   function toolbar(){
     const k=d.tab,doc=!ppt(k)
@@ -326,7 +326,7 @@ const CourseDesign=(()=>{
   function suggestions(){
     if(d.job)return [timer?'暂停制作':'继续制作']
     if(!chooser&&ppt(d.tab)&&preview)return ['退出放映']
-    if(chooser)return styles.map(x=>x[0])
+    if(chooser)return ['应用到整门课',...featured.map(x=>x.name)]
     if(!blocks().length)return ['开始制作']
     if(!d.tab&&!previous)return ['制作导学课 PPT','精简这段']
     return ['精简'+(ppt(d.tab)?'本页':'这段'),'加一个课堂提问',...(previous?['撤销修改']:[])]

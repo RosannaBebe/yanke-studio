@@ -48,7 +48,7 @@ const short=engine.init('第一节 向量检索',[])
 assert.equal(build.make(short,0).minutes,45)
 assert.equal(engine.next(short),'detail')
 // Both uploaded and reviewed outlines must stop before lesson production.
-const studioSrc=['slide-layout','design-slides','studio'].map(name=>readFileSync(new URL('../materials/'+name+'.js',import.meta.url),'utf8')).join('\n')
+const studioSrc=['slide-layout','template-library','template-art','design-slides','studio'].map(name=>readFileSync(new URL('../materials/'+name+'.js',import.meta.url),'utf8')).join('\n')
 const noop=()=>{},yes=()=>true
 const project={units:[{}],kit:engine.init('沿用原大纲，跳过访谈',attached)}
 const exported=[]

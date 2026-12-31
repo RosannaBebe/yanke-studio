@@ -56,16 +56,7 @@
 .mk-quote{display:block;font-size:14px;text-align:left;white-space:pre-line;overflow-wrap:anywhere;width:100%;padding:12px 6px;border-bottom:1px solid var(--line)}
 .mk-quote:hover{background:var(--soft)}
 .mk-template{padding:var(--space)}
-.mk-gallery{display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:clamp(22px,3vw,44px);margin-top:20px}
-.mk-gallery .cd-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px;margin:0}
-.mk-gallery .cd-options button{width:100%}
-.mk-display{background:#f6f8fc;border:1px solid var(--line);border-radius:12px;padding:clamp(12px,1.5vw,20px)}
-.mk-display>.between{margin-bottom:14px;color:#364565}
-.mk-display .mk-pages{background:#e9edf6;padding:3px;border-radius:8px;gap:0}
-.mk-display .mk-pages button{border:none;color:#526382;padding:5px 13px}
-.mk-display .mk-pages button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 4px #11225718}
-.mk-display .ds-art,.mk-preview>.ds-art{border-radius:7px;box-shadow:0 0 0 1px #dde4f2}
-.mk-preview>.ds-art{margin:20px 0}
+.mk-preview>.ds-art{border-radius:7px;box-shadow:0 0 0 1px #dde4f2;margin:20px 0}
 .mk-template .mk-foot{border-top:1px solid var(--line);padding-top:20px}
 .mk-result-grid{grid-template-columns:256px minmax(0,1fr)}
 .mk-stages{gap:6px;margin-top:10px}
@@ -109,19 +100,11 @@
   .mk-menu button small{display:none}
   .mk-progress{gap:12px}
 }
-@media(max-width:740px){
-  .mk-gallery{grid-template-columns:1fr;gap:16px}
-  .mk-gallery .cd-options{gap:12px}
-  .mk-display .mk-pages button{padding:4px 9px}
-  .mk-display>.between{font-size:13px;margin-bottom:10px;gap:6px}
-}
 @media(max-width:620px){
   .mk-aside{grid-template-columns:1fr}
   .mk-progress{width:100%;justify-content:space-between;gap:3px}
   .mk-progress span{gap:4px;font-size:12px;flex-direction:column}
   .mk-template{padding:14px}
-  .mk-gallery{margin-top:12px;gap:12px}
-  .mk-gallery .cd-options button{gap:5px}
   .mk-template .mk-foot{margin-top:12px;padding-top:12px}
   .mk-template .mk-foot .row{display:contents}
   .mk-template .mk-foot .primary{width:auto}

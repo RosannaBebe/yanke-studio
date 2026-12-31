@@ -3,13 +3,32 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
-const src=['syllabus-engine','syllabus-lessons','materials/slide-layout','materials/design-plan','materials/design-slides']
+const src=['syllabus-engine','syllabus-lessons','materials/slide-layout','materials/design-plan','materials/template-library','materials/template-art','materials/design-slides']
   .map(path=>readFileSync(new URL('../'+path+'.js',import.meta.url),'utf8')).join('\n')
-const [engine,lessons,dp,slides,design]=runInNewContext('const num=i=>String(i).padStart(2,"0")\n'+src+
-  '\n;[OutlineEngine,OutlineLessons,DesignPlan,SlideLayout,DesignSlides]')
+const [engine,lessons,dp,slides,design,library]=runInNewContext('const num=i=>String(i).padStart(2,"0")\n'+src+
+  '\n;[OutlineEngine,OutlineLessons,DesignPlan,SlideLayout,DesignSlides,TemplateLibrary]')
 const sample=dp.sample()
 assert.equal(sample.chapters.flatMap(c=>c.lessons).length,20)
-assert.equal(design.themes.length,4)
+assert.equal(design.themes.length,37)
+const {entries,subjects,scenes,filter}=library
+assert.equal(new Set(entries.map(t=>t.key)).size,37)
+assert.deepEqual(Array.from(entries.slice(0,4),t=>t.name),['蓝白课堂','深色终端','暖纸印刷','松绿研习'])
+assert.equal(subjects.length,10)
+assert.equal(scenes.length,8)
+for(const t of entries){
+  assert.equal(design.themes[t.id][0],t.name)
+  assert.ok(scenes.includes(t.scene)&&t.subjects.length&&t.subjects.every(s=>subjects.includes(s)))
+}
+for(const subject of ['',...subjects]){
+  assert.ok(filter({subject}).length)
+  for(const scene of ['',...scenes]){
+    const matches=filter({scene,subject})
+    assert.deepEqual(matches,filter({scene}).filter(t=>!subject||t.subjects.includes(subject)))
+    assert.deepEqual(matches,filter({subject}).filter(t=>!scene||t.scene===scene))
+  }
+}
+assert.equal(filter({query:'  极客 终端绿 ',scene:'技术分享',subject:'AI测试'})[0].name,'极客终端')
+assert.equal(filter({query:'极客',scene:'少儿启蒙'}).length,0)
 
 function outline(topic,legacy=false){
   const profile={...engine.parse(topic),topic,duration:30,unit:60,age:2,level:0,exp:0,

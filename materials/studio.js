@@ -11,7 +11,7 @@ const MaterialStudio=(()=>{
   const act=(label,fn,icon='',cl='btn')=>btn(label,'MaterialStudio.'+fn,icon,cl)
   const title=(h,p='')=>`<div><h2>${esc(h)}</h2>${p?`<p>${esc(p)}</p>`:''}</div>`
   let part=0,slide=0,sourceTab=false,busy=false,exporting=false
-  let change=null,sample=0
+  let change=null
   const hasTheme=id=>Number.isInteger(id)&&!!DesignSlides.themes[id]
   const choosing=s=>s.created?!!change:s.phase==='template'
   function start(request,docs){
@@ -52,7 +52,7 @@ const MaterialStudio=(()=>{
   function open(id,i=0){
     const p=state.projs[id]
     if(!p?.kit||!canAccessProject(p)||!can('docs')||!can('activities')||!can('outline')||(!p.kit.created&&!allowed()))return deny()
-    change=null;sample=0
+    change=null
     pid=id;idx=i;p.kit.active=i;part=0;slide=0;sourceTab=false;go(13)
   }
   function refresh(top=false){
@@ -216,7 +216,6 @@ const MaterialStudio=(()=>{
   function selectTemplate(next=false){
     if(!writable()||busy||choosing(d()))return
     const s=d()
-    sample=0
     if(s.created){
       if(next&&!s.lessons[s.created])return
       change={next,choice:s.theme}
@@ -230,20 +229,12 @@ const MaterialStudio=(()=>{
     const index=change&&!change.next?s.active:s.created
     const blocks=s.packs?.[index]?.files[0].blocks||LessonBuilder.opening(s,index)
     const selected=change?change.choice:s.choice
-    const valid=hasTheme(selected),preview=valid?selected:0
+    const valid=hasTheme(selected)
     const fileFor=id=>styled({blocks,preview:!s.packs?.[index]},id,index)
     const apply=change&&!change.next?'应用到整门课':index?'开始制作第 '+(index+1)+' 节':'开始制作第一节'
     return `<section class="panel mk-template">
-      ${title('选择课程模板',s.created?'模板会应用到整门课的 PPT，保留已有内容。':'选一次模板，整门课的 PPT 都会沿用。')}
-      <div class="mk-gallery">
-        ${DesignSlides.options(selected,fileFor,'MaterialStudio.choose')}
-        <div class="mk-display">
-          <div class="between wrap"><b aria-live="polite">${valid?'已选':'示例'} · ${DesignSlides.themes[preview][0]}</b>
-            <div class="mk-pages">${['封面','内页'].map((v,i)=>`<button aria-pressed="${sample===i}" onclick="MaterialStudio.preview(${i})">${v}</button>`).join('')}</div>
-          </div>
-          ${DesignSlides.art(fileFor(preview),sample)}
-        </div>
-      </div>
+      ${TemplateGallery.gallery(s,selected,fileFor,'MaterialStudio.choose','选择课程模板',
+        s.created?'更换模板会更新整门课的 PPT，保留已有内容。':'选定后，整门课的 PPT 将沿用同一套模板。')}
       <div class="mk-foot">
         ${act(s.created?'返回教学材料':s.source?'核对大纲与资料':'返回确认大纲','back()')}
         <div class="row wrap">${valid?'':'<small>请先选择一套模板</small>'}
@@ -261,8 +252,7 @@ const MaterialStudio=(()=>{
   }
   function preview(i){
     if(!allowedHere()||!choosing(d())||![0,1].includes(i))return
-    sample=i;render()
-    $('.mk-display [aria-pressed=true]')?.focus({preventScroll:true})
+    if($('.tpl-preview'))TemplateGallery.page(i)
   }
   function back(){
     if(!allowedHere()||!choosing(d()))return

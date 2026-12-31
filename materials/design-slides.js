@@ -4,7 +4,8 @@ const DesignSlides=(()=>{
     ['蓝白课堂','F5F8FF','122A58','2C57E8','DFE9FF','254AD9','FFFFFF'],
     ['深色终端','101B30','F5FAFF','5FE4D2','20324D','0B1529','A7F7E6'],
     ['暖纸印刷','FAF4E8','35291F','BE4228','F3E5CF','AF361F','FFF9E9'],
-    ['松绿研习','F1F7F0','193D36','006A58','D7E9DD','105447','F1FCE5']
+    ['松绿研习','F1F7F0','193D36','006A58','D7E9DD','105447','F1FCE5'],
+    ...TemplateLibrary.entries.slice(4).map(TemplateArt.palette)
   ]
   function layout(file,i,sizeFor){
     const {theme:t,blocks}=file
@@ -17,6 +18,7 @@ const DesignSlides=(()=>{
     }
     const code=/GET |<\w|color:/.test(example)
     box(0,0,1280,720,bg)
+    if(t>=4&&TemplateArt.draw(file,i,items,box,text))return items
     const folio=file.preview?num(i+1):num(i+1)+'   /   '+num(blocks.length)
     if(!i){
       const cover=(x,y,w,fg=ink)=>{
@@ -118,16 +120,20 @@ const DesignSlides=(()=>{
     const items=SlideLayout.layout(file,i)
     return `<div class="ds-art">${items.map(o=>{
       const pos=`left:${o.x/12.8}%;top:${o.y/7.2}%;width:${o.w/12.8}%;height:${o.h/7.2}%;`
-      if(o.shape)return `<span style="${pos}background:#${o.color};border-radius:${o.shape==='ellipse'?'50%':o.shape==='roundRect'?'1.25cqw':0}"></span>`
-      const style=pos+`color:#${o.color};font-size:${o.size/12.8}cqw;font-weight:${o.bold?700:400};text-align:${o.center?'center':'left'};${o.mono?'font-family:Consolas,Menlo,monospace':''}`
+      if(o.shape){
+        const path={diamond:'50% 0,100% 50%,50% 100%,0 50%',triangle:'50% 0,100% 100%,0 100%'}[o.shape]
+        return `<span style="${pos}background:#${o.color};border-radius:${o.shape==='ellipse'?'50%':o.shape==='roundRect'?'1.25cqw':0};${path?'clip-path:polygon('+path+');':''}${o.rotate?'transform:rotate('+o.rotate+'deg)':''}"></span>`
+      }
+      const family=o.mono?'Consolas,Menlo,monospace':o.font==='serif'?'Songti SC,SimSun,serif':o.font==='hand'?'Kaiti SC,KaiTi,serif':''
+      const style=pos+`color:#${o.color};font-size:${o.size/12.8}cqw;font-weight:${o.bold?700:400};text-align:${o.center?'center':'left'};${family?'font-family:'+family:''}`
       const label=['标题','正文','','示例','','响应'][o.field]
       if(edit&&label)return `<textarea spellcheck="false" aria-label="第 ${i+1} 页${label}" maxlength="${o.field?220:70}" style="${style}" data-field="${o.field}" oninput="CourseDesign.edit(${o.field},this)" ${o.field===3?'onchange="CourseDesign.syncArt()"':''}>${esc(o.value)}</textarea>`
       return `<span style="${style}">${esc(o.value)}</span>`
     }).join('')}</div>`
   }
-  function options(selected,fileFor,action){
-    return `<div class="cd-options" role="group" aria-label="课程模板">${themes.map(([name],i)=>
-      `<button aria-label="${name}" aria-pressed="${selected===i}" onclick="${action}(${i})">
+  function options(selected,fileFor,action,entries){
+    return `<div class="cd-options" role="group" aria-label="课程模板">${entries.map(({name,id:i})=>
+      `<button aria-label="${name}" aria-pressed="${selected===i}" data-theme="${i}" onclick="${action}(${i})">
         ${art(fileFor(i))}<span>${name}</span>${selected===i?`<i>${I('check',14)}</i>`:''}</button>`).join('')}</div>`
   }
   return {themes,layout,art,options}

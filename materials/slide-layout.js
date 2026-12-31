@@ -98,8 +98,8 @@ const SlideLayout=(()=>{
     for(const item of layout(file,i)){
       const {x,y,w,h,color,shape,value,size,bold,center,mono}=item
       const frame={x:x/96,y:y/96,w:w/96,h:h/96}
-      if(shape)slide.addShape(shape,{...frame,line:{transparency:100},fill:{color},radius:.12,rectRadius:.12})
-      else slide.addText(value,{...frame,fontFace:mono?'Consolas':'Microsoft YaHei',fontSize:size*.75,
+      if(shape)slide.addShape(shape,{...frame,line:{transparency:100},fill:{color},rotate:item.rotate||0,radius:.12,rectRadius:.12})
+      else slide.addText(value,{...frame,fontFace:mono?'Consolas':item.font==='serif'?'SimSun':item.font==='hand'?'KaiTi':'Microsoft YaHei',fontSize:size*.75,
         color,bold,margin:0,align:center?'center':'left',valign:'top',paraSpaceAfter:0,paraSpaceBefore:0,
         lineSpacingMultiple:1.1,fit:'shrink',wrap:true})
     }
