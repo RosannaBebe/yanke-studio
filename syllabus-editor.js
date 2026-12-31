@@ -162,7 +162,7 @@ function createOutlineEditor({current,editor,options,button,title,bar,summary,ma
       <div class="oa-kicker">${label(i,j)}　·　${model.modes[l.mode]}　·　${l.mins} 分钟</div>
       <div class="between"><h2>${esc(l.title)}</h2>${edit?button('编辑环节','editBlocks()','pen','text sm'):''}</div>
       ${blocks(l)}
-      <details class="oa-points"><summary>教学要点与材料建议 · ${l.ids.length} 项</summary>
+      <details class="oa-points" open><summary>教学要点与材料建议 · ${l.ids.length} 项</summary>
         ${l.ids.map(k=>pointView(c.points[k],i,k,edit)).join('')}
         ${edit?`<div class="row wrap mt">${button('添加知识点',`pointForm(${i},-1)`,'plus','btn compact')+
           button('添加技能点',`pointForm(${i},-2)`,'plus','btn compact')}</div>`:''}
@@ -199,7 +199,7 @@ function createOutlineEditor({current,editor,options,button,title,bar,summary,ma
     if(reveal&&selected){
       const item=selected.getBoundingClientRect(),box=list.getBoundingClientRect()
       if(item.top<box.top||item.bottom>box.bottom)list.scrollTop+=item.top-box.top-box.height/2
-    }else if(!reveal&&expanded&&root.querySelector('.oa-points'))root.querySelector('.oa-points').open=true
+    }else if(!reveal&&expanded===false)root.querySelector('.oa-points')?.removeAttribute('open')
   }
   function focus(i,j){
     if(!designing())return
