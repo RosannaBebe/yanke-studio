@@ -568,7 +568,7 @@ const CoursePlan = (() => {
     const produced=s.phase==='production',prepare=!produced&&can('outline','edit')
     const remaining=todo(s).length,materials=MaterialStudio.canFromOutline(pro())
     const existing=materials&&MaterialStudio.linked(pro())
-    const hint=materials?(existing?'已保留上次的制作进度，可以继续制作课件和讲义。':'课节和时长已确定。选好 PPT 模板后，就能制作第一节的课件和讲义。'):
+    const hint=materials?(existing?'已保留上次的制作进度，可以继续制作课件和讲义。':'课节和时长已确定。选好模板后，先生成课程概述和导学课 PPT，再逐节制作课件和讲义。'):
       produced?'当前为定稿记录，可返回项目查看。':prepare?'可以继续准备教学设计。':'请由研发老师继续制作课程材料。'
     return `<section class="panel sy-box sy-approved">
       ${title('大纲已通过',hint)}

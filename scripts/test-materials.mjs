@@ -48,16 +48,22 @@ const short=engine.init('第一节 向量检索',[])
 assert.equal(build.make(short,0).minutes,45)
 assert.equal(engine.next(short),'detail')
 // Both uploaded and reviewed outlines must stop before lesson production.
-const studioSrc=['slide-layout','template-library','template-art','design-slides','studio'].map(name=>readFileSync(new URL('../materials/'+name+'.js',import.meta.url),'utf8')).join('\n')
+const studioSrc=['slide-layout','template-library','template-art','design-slides','quick','intro-plan','course-intro','intro-review','studio'].map(name=>readFileSync(new URL('../materials/'+name+'.js',import.meta.url),'utf8')).join('\n')
 const noop=()=>{},yes=()=>true
 const project={units:[{}],kit:engine.init('沿用原大纲，跳过访谈',attached)}
 const exported=[]
-const [studio,slides,design]=runInNewContext(studioSrc+'\n;[MaterialStudio,SlideLayout,DesignSlides]',{
+const [studio,slides,design,agent]=runInNewContext(studioSrc+'\n;[MaterialStudio,SlideLayout,DesignSlides,CourseIntroAgent]',{
   MaterialPlan:engine,LessonBuilder:build,page:13,idx:0,pro:()=>project,pendingStudioState:false,
   canDevelop:yes,canAccessProject:yes,can:yes,locked:()=>false,window:{scrollTo:noop},StudioHome:{edited:noop},
   save:noop,closeModal:noop,render:noop,$:noop,time:noop,actorName:noop,note:noop,toast:noop,
   num:i=>String(i).padStart(2,'0'),MaterialExport:{exportPack:(p,k)=>exported.push([p,k])}
 })
+const typed=engine.init('课程名称：数据分析\n课程目标：独立完成数据报告\n第一节 清洗\n目标：去掉空行\n第二节 制图',[])
+const report=agent.create(typed)
+assert.equal(report.overview[2][1],'独立完成数据报告')
+assert.match(report.slides[3][3],/去掉空行/)
+assert.equal(agent.revise(report,0,1,1,'如何发现重复记录？'),true)
+assert.match(report.overview[0][1],/^如何发现重复记录？/)
 const kit=project.kit
 studio.confirm(true)
 studio.apply()
@@ -75,6 +81,23 @@ assert.equal(kit.phase,'confirm')
 assert.equal(kit.original,true)
 studio.selectTemplate()
 studio.apply()
+assert.equal(kit.phase,'intro')
+assert.equal(kit.created,0)
+assert.equal(kit.packs,undefined)
+const intro=kit.intro
+assert.equal(intro.slides.length,6)
+assert.match(intro.slides[0][0],/知识库实训/)
+assert.match(intro.overview[3][1],/引用来源/)
+assert.equal(agent.revise(intro,1,2,1,'独立对照检索证据'),true)
+assert.equal(intro.slides[2][1],'独立对照检索证据')
+studio.apply()
+studio.nextLesson()
+assert.equal(kit.created,0)
+studio.selectTemplate()
+studio.choose(3)
+studio.back()
+assert.equal(kit.theme,0)
+studio.finishIntro()
 assert.equal(kit.created,1)
 assert.equal(kit.theme,0)
 assert.deepEqual(kit.packs[0].files[0].blocks.slice(0,2),build.opening(kit,0))
@@ -85,6 +108,25 @@ for(const theme of design.themes.keys()){
   studio.selectTemplate()
   studio.choose(theme)
   studio.apply()
+  studio.revisitIntro()
+  assert.equal(kit.intro,intro)
+  assert.equal(intro.slides[2][1],'独立对照检索证据')
+  await studio.download(0)
+  await studio.download(1)
+  assert.deepEqual(exported.map(([,k])=>k),[0,1])
+  const [{files}]=exported[0]
+  exported.length=0
+  assert.equal(files[0].theme,theme)
+  assert.equal(files[0].section,1)
+  assert.equal(files[1].title,'课程概述')
+  for(const [i,b] of intro.slides.entries()){
+    const text=[],notes=[]
+    slides.paint({addText:t=>text.push(t),addNotes:t=>notes.push(t),addShape:noop},files[0],i)
+    assert.ok(text.includes(b[0])&&text.includes(b[1]))
+    assert.deepEqual(notes,[b[4]])
+  }
+  studio.finishIntro()
+  assert.equal(kit.created,2)
   for(const index of [0,1]){
     studio.lesson(index)
     await studio.download(0)
@@ -106,6 +148,12 @@ for(const theme of design.themes.keys()){
 }
 assert.equal(JSON.stringify([kit.packs,project.units]),saved)
 // Legacy kits can be viewed unchanged and require a choice before creating more lessons.
+delete kit.intro
+studio.revisitIntro()
+assert.ok(kit.intro)
+studio.finishIntro()
+assert.equal(JSON.stringify([kit.packs,project.units]),saved)
+delete kit.intro
 delete kit.theme
 kit.lessons.push({title:'第三节',detail:''})
 studio.nextLesson()

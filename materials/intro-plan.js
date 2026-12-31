@@ -41,7 +41,7 @@ const IntroPlan=(()=>{
       goal:s?.profile?.goal||k?.facts?.detail||u.desc||p.goal||'',topics:topics.filter(t=>typeof t==='string').slice(0,12),
       source:p.name,project:p.id,unit:i}
   }
-  function make(d){
+  function compose(d){
     const {name,goal,audience,topics=[]}=d
     const task={text:d.request,topic:name,kinds:['intro'],intro:true,seconds:d.seconds}
     const pack=QuickPlan.build(task,[])
@@ -54,15 +54,16 @@ const IntroPlan=(()=>{
       a?'先学「'+a+'」，跟着做一次，再换一个场景独立试一遍。':
       sample.framework?'先从一个真实场景出发，观察示范、独立尝试，再和同伴核对结果。':example[1][1].split('。')[0]+'。跟着示范做一遍，再独立完成自己的版本。'
     const first=a?'进入「'+a+'」之前，写下你最想解决的一个问题。完成第一次练习后，再回来对照你的答案。':'请把刚才的猜想记下来，带到第一节课。课后再用自己的成果验证一次，看看哪些想法变了。'
+    let question=sample.case
     const script=[
-      '欢迎来到《'+name+'》。'+group+'先想一想，'+sample.case+'不用急着回答，先记下你的猜想。',
+      '先想一想，'+question+'不用急着回答，先记下你的猜想。',
       goal||sample.framework?aim:'这门课会带你完成一次实践。'+sample.concept+'学完后，你可以用自己的例子演示，并解释结果。',
       roadmap,
       sample.framework&&a?'假设你要向同伴解释「'+a+'」会用在哪里。请举一个具体例子，写出你准备怎么做，以及怎样判断做对了。':sample.demo+'\n'+sample.task,
       first
     ]
     if(/智能体|Agent|LangGraph/i.test(name)){
-      script[0]='欢迎来到《'+name+'》。'+group+'你问智能客服「我的订单发货了吗」，它查不到记录，却说「已经发货」。怎样让它在证据不足时停下来？'
+      script[0]=question='你问智能客服「我的订单发货了吗」，它查不到记录，却说「已经发货」。怎样让它在证据不足时停下来？'
       if(!goal)script[1]='学完这门课，你会搭出一个能查询订单的助手。它可以查到发货状态，也能在没有记录时，请用户核对订单号。'
       script[3]='现在换你来当助手。订单表里只有一条记录，A01 已发货。小林问 A01 的进度，小周问 X99 的进度。请分别写一句回复，想想哪些信息能从表里查到，哪些还需要追问。'
     }
@@ -71,16 +72,18 @@ const IntroPlan=(()=>{
       script[3]='用户问「签收多久还能退货？」第一段写运费，第二段写发货时间，第三段写签收后 7 天内可退。只看第一段，你能给出答案吗？现在看完三段，试着给出答案并标明出处。'
     }
     if(/JavaWeb/i.test(name)&&/订单/.test(goal)){
-      script[0]='欢迎来到《'+name+'》。'+group+'你点了一份外卖，页面显示「下单成功」，后台却查不到订单。你会先查哪里？'
+      script[0]=question='你点了一份外卖，页面显示「下单成功」，后台却查不到订单。你会先查哪里？'
       script[3]='假设你收到了订单号 A01。画出从页面发出查询到后台返回结果的过程。再想一想，要是订单号不存在，页面应该给出什么提示？'
     }
     if(/Python/i.test(name)&&/表格|CSV/i.test(goal+topics.join(''))){
-      script[0]='欢迎来到《'+name+'》。'+group+'拿到一张有空行和重复记录的销售表，你敢直接把总额交给同事吗？'
+      script[0]=question='拿到一张有空行和重复记录的销售表，你敢直接把总额交给同事吗？'
       if(/从 Python 基础语法开始/.test(goal))script[1]='学完这门课，你能用 Python 清洗这张销售表，算出订单总额，再请 AI 写一段摘要。最后，我们会逐项核对摘要里的数字。'
       script[3]='三行订单的金额分别是 12 元、空白和 8 元。先猜猜直接相加会怎样。空白代表没消费，还是数据丢了？写下你想先向同事确认的问题。'
     }
-    return script
+    script[0]='欢迎来到《'+name+'》。'+group+script[0]
+    return {question,script}
   }
+  const make=d=>compose(d).script
   function init(task,docs){
     const from=source(task.text,docs),given=facts(task.text)
     const d={request:task.text,seconds:task.seconds,name:task.topic||from.name||'',source:from.source||'',
@@ -93,5 +96,5 @@ const IntroPlan=(()=>{
     return {name:d.name,duration:duration(d.seconds),refs:[],files:[{key:'intro',kind:7,title:'导学课讲稿',
       blocks:d.script.map((body,i)=>[time(d.seconds,i)+'　'+structure[i][0],body,'导学'])}]}
   }
-  return {structure,init,make,time,duration,course,source,facts,pack}
+  return {structure,init,make,compose,time,duration,course,source,facts,pack}
 })()

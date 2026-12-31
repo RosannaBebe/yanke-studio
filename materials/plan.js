@@ -102,6 +102,7 @@ const MaterialPlan=(()=>{
     const {profile:f,chapters}=s.rounds?.at(-1)?.snapshot||s
     const d=init('',[])
     d.source={id:p.id,round}
+    d.courseGoal=f.goal
     d.title=f.topic||p.name
     const base=[OutlineEngine.levels[f.level],OutlineEngine.experience[f.exp],f.detail].filter(Boolean).join('，')
     const lines=['课程名称：'+d.title,f.audience&&'学员：'+f.audience,base&&'基础：'+base,f.goal&&'课程目标：'+f.goal].filter(Boolean)
