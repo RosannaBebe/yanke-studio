@@ -20,7 +20,27 @@ const MaterialStudio=(()=>{
     if(kit.lessons.length&&(engine.insist(request)||!engine.next(kit))){
       kit.phase='confirm';kit.original=engine.insist(request)
     }
-    const p={id:state.projs.length,owner:accountId,name:kit.title,ver:10,gs:[],units:[{title:kit.title,desc:'准备教学材料',pts:[]}],last:0,
+    return create(kit)
+  }
+  const projectName=kit=>kit.title+(kit.source?' · 教学材料':'')
+  const canFromOutline=p=>['approved','production'].includes(p?.syllabus?.phase)&&p.syllabus.chapters.length>0&&
+    canAccessProject(p)&&allowed()&&can(0,'agent')
+  // Material projects own their units. Reuse the same workspace for each approved revision
+  // so producing a lesson never overwrites the original course, review or teaching design.
+  function linked(p){
+    const round=p.syllabus.rounds?.length||0
+    return state.projs.find(x=>x.kit?.source?.id===p.id&&x.kit.source.round===round&&canAccessProject(x))
+  }
+  function fromOutline(){
+    const p=pro()
+    if(page!==12||!canFromOutline(p))return deny()
+    if(pendingStudioState)return toast('另一标签页有更新，请先返回工作台同步数据')
+    const existing=linked(p)
+    if(existing)return open(existing.id,existing.kit.active)
+    create(engine.fromApproved(p))
+  }
+  function create(kit){
+    const p={id:state.projs.length,owner:accountId,name:projectName(kit),ver:10,gs:[],units:[{title:kit.title,desc:'准备教学材料',pts:[]}],last:0,
       status:'研发中',audience:'',goal:'',hist:[],issues:[],log:[],teaching:{},fb:[],users:0,classes:0,rate:null,teachers:0,kit}
     state.projs.push(p)
     includeCreated(1,p.id)
@@ -40,15 +60,18 @@ const MaterialStudio=(()=>{
     if(top)window.scrollTo(0,0)
   }
   function sync(top=false){
-    pro().name=pro().units[0].title=d().title
+    pro().name=projectName(d())
+    pro().units[0].title=d().title
     StudioHome.edited(pro(),0)
     save();refresh(top)
   }
   function screen(){
     const s=d(),n=choosing(s)?2:s.created?3:s.phase==='confirm'?1:0
+    const source=s.source&&state.projs[s.source.id]
+    const backToSource=source&&canAccessProject(source)&&can('outline')?btn('返回已审大纲','CoursePlan.open(state.projs[pro().kit.source.id])','file','text sm'):''
     const steps=['资料与访谈','确认大纲','选择模板','教学材料']
     return `<div class="mk">
-      <div class="mk-header"><div><h1>按大纲生成材料</h1><p>${esc(s.title)}　·　本地模拟</p></div>
+      <div class="mk-header"><div><div class="row wrap"><h1>按大纲生成材料</h1>${backToSource}</div><p>${esc(s.title)}　·　本地模拟</p></div>
         <div class="mk-progress">${steps.map((v,i)=>`<span ${i===n?'aria-current="step"':''} class="${i===n?'on':i<n?'past':''}"><b>${i<n?I('check',15):i+1}</b>${v}</span>`).join('')}</div>
       </div>
       ${n===3?results(s):n===2?templates(s):`<div class="mk-grid"><section class="mk-main panel">${n?confirmation(s):interview(s)}</section>${side(s)}</div>`}
@@ -65,7 +88,7 @@ const MaterialStudio=(()=>{
     return `<div class="mk-aside">
       <section class="panel mk-panel"><div class="between"><h3>课程信息</h3>${act('查看原稿','original()','file','text sm')}</div>${facts(s)}</section>
       <section class="panel mk-panel"><div class="between"><h3>参考资料 · ${s.docs.length}</h3>${act('添加资料','attach()','plus','text sm')}</div>
-      ${s.docs.map((doc,k)=>`<div class="mk-file"><button onclick="MaterialStudio.inspect(${k})">${I('file',18)}<div>${esc(doc.name)}<small>${doc.body.length} 字${doc.cut?' · 已截取':''}${s.primary===k?' · 当前大纲':''}</small></div></button>${s.primary===k?pill('大纲','indigo'):act('用作大纲',`use(${k})`,'','text sm')}</div>`).join('')||'<p>可添加讲稿、案例、往期课件或代码。确认时可以核对引用的段落。</p>'}
+      ${s.docs.map((doc,k)=>`<div class="mk-file"><button onclick="MaterialStudio.inspect(${k})">${I('file',18)}<div>${esc(doc.name)}<small>${doc.body.length} 字${doc.cut?' · 已截取':''}${s.primary===k?' · 当前大纲':''}</small></div></button>${s.primary===k?pill('大纲','indigo'):s.source?'':act('用作大纲',`use(${k})`,'','text sm')}</div>`).join('')||'<p>可添加讲稿、案例、往期课件或代码。确认时可以核对引用的段落。</p>'}
       <input type="file" id="mkFiles" hidden multiple accept="${MaterialFiles.accept}" onchange="MaterialStudio.upload(this)">
       <div id="mkWarnings" role="status">${esc(s.warning)}</div>
       </section>
@@ -78,10 +101,10 @@ const MaterialStudio=(()=>{
   function inspect(k){
     if(!drafting())return
     const doc=d().docs[k]
-    modal(doc.name,`<p class="pre">${esc(doc.body)}</p>`,cancel()+(k===d().primary?'':act('用作大纲',`use(${k})`,'list','primary')),680)
+    modal(doc.name,`<p class="pre">${esc(doc.body)}</p>`,cancel()+(d().source||k===d().primary?'':act('用作大纲',`use(${k})`,'list','primary')),680)
   }
   function use(k){
-    if(!drafting())return
+    if(!drafting()||d().source)return
     const s=d()
     engine.select(s,k,s.docs[k].body)
     s.phase=engine.next(s)?'interview':'confirm';s.original=false;s.ask='';s.text=''
@@ -138,7 +161,7 @@ const MaterialStudio=(()=>{
     sync(true)
   }
   function ask(key){
-    if(!drafting())return
+    if(!drafting()||d().source&&key==='outline')return
     const s=d()
     s.ask=key;s.phase='interview';s.text=key==='outline'?s.raw:'';if(!key)s.original=false
     sync(true);$('#mkInput').focus()
@@ -157,7 +180,7 @@ const MaterialStudio=(()=>{
       ${refs.map(r=>`<blockquote>${esc(r.body)}<div class="between"><small>${esc(r.source)} · ${r.pinned?'手动指定':'关键词匹配'}</small>${act('移除',`exclude(${i},${r.k})`,'','text sm')}</div></blockquote>`).join('')||'<p>未匹配到参考段落，仅依据大纲与示例制作。</p>'}
       ${s.docs.some((_,k)=>s.primary!==k)?act('选择资料段落',`pick(${i})`,'cite','text sm'):''}</details>`
     }).join('')}</div></div>
-    <div class="mk-foot"><div class="row wrap">${act('修改大纲',"ask('outline')",'pen','text sm')}${act('补充说明',"ask('update')",'message','text sm')}</div>
+    <div class="mk-foot"><div class="row wrap">${s.source?'':act('修改大纲',"ask('outline')",'pen','text sm')}${act('补充说明',"ask('update')",'message','text sm')}</div>
       ${act('确认大纲，选择模板','selectTemplate()','layers','primary')}</div>`
   }
   function pick(i){
@@ -222,7 +245,7 @@ const MaterialStudio=(()=>{
         </div>
       </div>
       <div class="mk-foot">
-        ${act(s.created?'返回教学材料':'返回确认大纲','back()')}
+        ${act(s.created?'返回教学材料':s.source?'核对大纲与资料':'返回确认大纲','back()')}
         <div class="row wrap">${valid?'':'<small>请先选择一套模板</small>'}
           <button class="primary" ${valid&&writable()?'':'disabled'} onclick="MaterialStudio.apply()">${I(change&&!change.next?'check':'spark',17)}${apply}</button>
         </div>
@@ -339,7 +362,7 @@ const MaterialStudio=(()=>{
     catch(e){console.error(e);toast('导出失败，请重新加载页面再试')}
     finally{exporting=false}
   }
-  return {start,open,pending,allowed,screen,original,inspect,use,attach,upload,type,respond,ask,confirm,pick,pin,exclude,
+  return {start,open,pending,allowed,canFromOutline,linked,fromOutline,screen,original,inspect,use,attach,upload,type,respond,ask,confirm,pick,pin,exclude,
     selectTemplate,choose,preview,back,apply,nextLesson,
     view,lesson,experiment,saveLab,download}
 })()

@@ -564,20 +564,32 @@ const CoursePlan = (() => {
     if(canAccessProject(p)&&can('outline'))open(p)
     else go(firstMenu())
   }
+  function approvedActions(s){
+    const produced=s.phase==='production',prepare=!produced&&can('outline','edit')
+    const remaining=todo(s).length,materials=MaterialStudio.canFromOutline(pro())
+    const existing=materials&&MaterialStudio.linked(pro())
+    const hint=materials?(existing?'已保留上次的制作进度，可以继续制作课件和讲义。':'课节和时长已确定。选好 PPT 模板后，就能制作第一节的课件和讲义。'):
+      produced?'当前为定稿记录，可返回项目查看。':prepare?'可以继续准备教学设计。':'请由研发老师继续制作课程材料。'
+    return `<section class="panel sy-box sy-approved">
+      ${title('大纲已通过',hint)}
+      ${materials?btn('按大纲生成材料','MaterialStudio.fromOutline()','ppt','primary'):''}
+      ${produced?btn('返回课程项目',`openProject(${pid},0,1)`,'chev','btn'):
+        prepare?`<div class="sy-study-links">
+          ${remaining?`<span>还有 ${remaining} 项待研习</span>`:button('进入教学设计','produce()','layers','btn')}
+          ${button(remaining?'继续研习':'回顾研习','studyStep(3)','book','text sm')}
+        </div>`:swapButton()}
+    </section>`
+  }
   function review(s){
     if(editor())return reviewDraft(s)
     const judge=canJudge(true)||canJudge(false),accepted=s.phase==='approved',produced=s.phase==='production'
-    const canPrepare=accepted&&can('outline','edit')
     let action=''
     if(judge)action=`<section class="panel sy-box">
       ${title('教学质量组审核','核对学员起点、分章时长、知识技能与训练方式是否匹配。通过只确认大纲，课程仍需另行送审。')}
       ${input('syComment','审核意见（退回时必填）','',4)}<div class="row wrap mt">
       ${canJudge(false)?button('退回修改','decide(false)','','btn'):''}
       ${canJudge(true)?button('通过大纲','decide(true)','check','primary'):''}</div></section>`
-    else if(produced)action=`<section class="panel sy-box">${title('大纲已通过','当前为定稿记录，可在项目中继续制作课程材料。')}${btn('返回课程项目',`openProject(${pid},0,1)`,'chev','primary')}</section>`
-    else if(accepted)action=`<section class="panel sy-box">${title('大纲已通过',canPrepare?(todo(s).length?'请先完成 '+todo(s).length+' 项教师研习。':'接下来可以按大纲制作课程介绍、导学课和第一节课的材料。'):'等待研发老师继续教学设计。')}
-      ${canPrepare?`<div class="row wrap">${button(todo(s).length?'继续研习':'回顾研习','studyStep(3)','book',todo(s).length?'primary':'btn')}
-        ${todo(s).length?'':button('进入教学设计','produce()','chev','primary')}</div>`:swapButton()}</section>`
+    else if(accepted||produced)action=approvedActions(s)
     else if(s.phase==='review')action=`<section class="panel sy-box">${title('等待教学质量组审核','本轮大纲已锁定。可在此浏览器切换角色，模拟上级审核。')}${swapButton()}</section>`
     else action=`<section class="panel sy-box">${title(s.phase==='returned'?'已退回研发团队':'研发团队正在编写','草稿仅供查看。')}${swapButton()}</section>`
     return `<div class="sy-columns sy-review"><div class="sy-side">${documentView(s)}</div><div class="sy-side">${action}${rounds(s)}</div></div>

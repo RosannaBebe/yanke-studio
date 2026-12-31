@@ -43,7 +43,7 @@ const LessonBuilder=(()=>{
   // The preview uses only the confirmed outline. No materials or activities are created here.
   function opening(d,index){
     const lesson=d.lessons[index],topic=clip(lesson.title,70)
-    const objective=clip((index===0&&d.facts.detail)||lesson.detail||'完成「'+topic+'」的示范任务，并独立复现关键步骤。',280)
+    const objective=clip((index===0&&d.facts.detail)||lesson.goal||lesson.detail||'完成「'+topic+'」的示范任务，并独立复现关键步骤。',280)
     const subtitle=lesson.title===d.title?lesson.chapter||'测 · 学 · 练 · 评':d.title
     return [[topic,clip(subtitle,80),'第 '+(index+1)+' 节'],['学完这节课，你能做什么？',objective,'本节目标']]
   }
@@ -70,8 +70,10 @@ const LessonBuilder=(()=>{
     if(practice)content.task=practice+'。请保存操作过程和结果，并与第二次尝试对比。'
     if(demo)content.demo=demo
     if(check)content.expected=check
-    const minutes=Math.max(4,Number(detect(subject).minutes&&index>0?detect(subject).minutes:f.minutes)||45)
-    const lengths=[.12,.42,.85,1].map((p,i)=>Math.max(i+1,Math.min(minutes-3+i,Math.round(p*minutes))))
+    // Keep a short approved lesson short, even when an individual activity lists a different duration.
+    const planned=index===0?f.minutes:lesson.minutes||detect(subject).minutes||f.minutes
+    const minutes=Math.max(lesson.minutes?1:4,Number(planned)||45)
+    const lengths=[.12,.42,.85,1].map((p,i)=>minutes<4?Math.round(p*minutes):Math.max(i+1,Math.min(minutes-3+i,Math.round(p*minutes))))
     const durations=lengths.map((v,i)=>v-(lengths[i-1]||0))
     const novice=/零基础|刚入门|没有|初次|初学|没做/.test(f.base||'')
     const setup=f.environment||'按可使用电脑准备，无法运行时使用演示记录'

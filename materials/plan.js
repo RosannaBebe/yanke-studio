@@ -95,6 +95,36 @@ const MaterialPlan=(()=>{
     if(!d.lessons.length&&index>=0&&typed.lessons.length)select(d,-1,request)
     return d
   }
+  // Keep the approved structure intact, including numbered titles and per-lesson minutes.
+  // Parsing the displayed outline as free text would merge lessons and infer times from activities.
+  function fromApproved(p){
+    const s=p.syllabus,round=s.rounds?.length||0
+    const {profile:f,chapters}=s.rounds?.at(-1)?.snapshot||s
+    const d=init('',[])
+    d.source={id:p.id,round}
+    d.title=f.topic||p.name
+    const base=[OutlineEngine.levels[f.level],OutlineEngine.experience[f.exp],f.detail].filter(Boolean).join('，')
+    const lines=['课程名称：'+d.title,f.audience&&'学员：'+f.audience,base&&'基础：'+base,f.goal&&'课程目标：'+f.goal].filter(Boolean)
+    for(const [i,c] of chapters.entries()){
+      const chapter=`第 ${i+1} 章　${c.title}`
+      const sections=c.lessons?.length?c.lessons:[c]
+      lines.push('',chapter)
+      for(const [j,l] of sections.entries()){
+        const points=(l.ids?OutlineLessons.points(c,l):c.points).filter(Boolean)
+        const goal=l.goal||c.goal||f.goal||l.title
+        const detail=['目标：'+goal,...points.map(x=>x.kind+'点：'+x.name),
+          ...(l.design?.length?[OutlineLessons.text(l)]:points.flatMap(x=>[x.teach,x.train,x.check]))].filter(Boolean).join('\n')
+        const minutes=Number(l.mins)
+        d.lessons.push({chapter,title:l.title,minutes,goal,detail})
+        lines.push(`第 ${j+1} 节　${l.title}（${minutes} 分钟）`,detail)
+      }
+    }
+    d.raw=lines.join('\n')
+    d.facts={audience:f.audience,base,minutes:d.lessons[0].minutes,detail:d.lessons[0].goal,environment:f.environment||''}
+    d.original=true
+    d.phase='template'
+    return d
+  }
   function answer(d,key,text){
     if(key==='outline'){
       select(d,-1,text)
@@ -141,5 +171,5 @@ const MaterialPlan=(()=>{
     }
     return list.sort((a,b)=>b.score-a.score).slice(0,4)
   }
-  return {parse,init,select,next,probe,answer,matches,insist,detect,clip,clean}
+  return {parse,init,fromApproved,select,next,probe,answer,matches,insist,detect,clip,clean}
 })()

@@ -32,6 +32,11 @@
 .sy-bar span{margin-left:auto;font-size:13px}
 .sy-context{margin-bottom:16px}
 .sy-context b{font-size:18px}
+.sy-approved>.primary,.sy-approved>.btn{width:100%}
+.sy-approved>.primary+.btn{margin-top:12px}
+.sy-study-links{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted)}
+.sy-approved>.primary+.sy-study-links{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.sy-study-links .text{min-height:32px}
 .sy-round{padding:18px 0;border-top:1px solid var(--line)}
 .sy-round:last-child{padding-bottom:0}
 .sy-start{container-type:inline-size}
@@ -113,6 +118,8 @@
   .sy-grid{grid-template-columns:1fr}
   .sy-grid,.sy-columns,.sy-side{gap:15px}
   .sy-bar span{font-size:0}
+  .sy-study-bar{flex-wrap:wrap}
+  .sy-study-bar button.primary{margin-left:auto}
   .sy-bar{gap:5px;margin-top:6px;padding:10px 0}
   .sy-bar button{font-size:13px;padding:0 12px}
   .sy-title{gap:6px}

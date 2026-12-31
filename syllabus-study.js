@@ -30,15 +30,17 @@ function createTeacherStudy({current,allPoints,editor,accessible,mark,refresh,bu
       `建议关注 ${count} 个知识点和 ${fresh.length-count} 个技能点。`:'暂未发现需要优先研习的新知识或新技能。')
     const progress=total?`<div class="ts-meter"><div class="between"><small>研习进度</small><b>${total-left} / ${total}</b></div>
       <progress aria-label="已完成研习或自评掌握的要点" max="${total}" value="${total-left}"></progress></div>`:''
+    const materials=approved()&&MaterialStudio.canFromOutline(pro())
     return `${summary(s.profile)}<section class="panel sy-box ts-scan">
       ${title('新知识与新技能扫描',stats,progress)}
       <div class="ts-info">${I('spark',17)}<div>根据大纲中的技术名称和教研标记推荐，未联网判断技术新旧。${list.length?'已熟悉的内容可直接选「我已掌握」。':'如需提前练习，可从下方添加要点。'}</div></div>
       ${list.map(x=>row(x)).join('')}
       ${other.length?`<details class="ts-more"><summary>其他教学要点（${other.length}）</summary>${other.map(x=>row(x,true)).join('')}</details>`:''}
       </section>
-      ${approved()?`<div class="sy-bar">${button('返回审核结果','studyStep(4)')}<span>${left?'还有 '+left+' 项待研习':'教师准备已完成'}</span>
-        ${left?'':button('进入教学设计','produce()','chev','primary')}</div>`:
-        bar('back(2)','核对送审稿','studyStep(4)','chev',left?'还有 '+left+' 项待研习，可在大纲通过后、制课前完成':'可进入下一步核对大纲')}`
+      ${approved()?`<div class="sy-bar sy-study-bar">${button('返回审核结果','studyStep(4)')}<span>${left?'还有 '+left+' 项待研习':'教师准备已完成'}</span>
+        ${left?'':button('进入教学设计','produce()','chev',materials?'btn':'primary')}
+        ${materials?btn('按大纲生成材料','MaterialStudio.fromOutline()','ppt','primary'):''}</div>`:
+        bar('back(2)','核对送审稿','studyStep(4)','chev',left?'还有 '+left+' 项待研习，审核通过后仍可继续':'可进入下一步核对大纲')}`
   }
   function studyStep(n){
     if(pendingStudioState||!(n===4&&allowed()||n===3&&approved()))return deny()
